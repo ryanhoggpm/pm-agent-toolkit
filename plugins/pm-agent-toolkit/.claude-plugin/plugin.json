@@ -2,7 +2,7 @@
   "name": "pm-agent-toolkit",
   "displayName": "PM Agent Toolkit (all)",
   "description": "Installs every PM Agent Toolkit skill plus the system-layer hooks in one step. Install individual plugins instead to pick only what you need.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Ryan Hogg",
     "url": "https://github.com/ryanhoggpm"

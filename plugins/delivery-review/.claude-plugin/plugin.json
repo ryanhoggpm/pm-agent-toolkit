@@ -1,7 +1,7 @@
 {
   "name": "delivery-review",
   "description": "Act as an AI product owner reviewing engineering delivery against committed scope by reading the scope of record live, harvesting recent commits and tracker tickets, mapping both to requirement IDs, flagging divergence in both directions, and drafting tracker-page updates for manual paste-in.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Ryan Hogg",
     "url": "https://github.com/ryanhoggpm"
