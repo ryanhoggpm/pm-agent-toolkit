@@ -10,7 +10,7 @@ I built these skills for my own job running a network infrastructure product lin
 
 ## What's inside
 
-*16 skills, all live, each its own plugin. More land as they're generalized from daily use.*
+*17 skills, all live, each its own plugin. More land as they're generalized from daily use.*
 
 | Skill | What it does |
 |---|---|
@@ -23,6 +23,7 @@ I built these skills for my own job running a network infrastructure product lin
 | `delegate-to-ollama` | Route drafting work to a local LLM |
 | `delivery-review` | AI product owner: engineering delivery vs committed scope |
 | `guerrilla-marketing-agent` | Weekly market sweep + content drafting on zero budget |
+| `guest-board` | Review board of Growth Podcast guests on your doc: cited, third-person, every quote verified |
 | `hiring-manager` | Full-cycle hiring: JDs, screens, interview kits, decisions |
 | `html-render` | Renders finished content as self-contained branded HTML |
 | `panel-builder` | Composable expert panels: charter a team once, run it forever |

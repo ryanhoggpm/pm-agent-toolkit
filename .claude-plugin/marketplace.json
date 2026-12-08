@@ -61,6 +61,12 @@
       "category": "marketing"
     },
     {
+      "name": "guest-board",
+      "source": "./plugins/guest-board",
+      "description": "Seat a review board of Growth Podcast guests on a PRD, strategy, pricing or launch doc. Each seat is bound to what that guest said in the transcripts, in third person, with timestamped quotes; a chair synthesis surfaces where the guests disagree, and a quote check proves every citation against the transcript.",
+      "category": "product-review"
+    },
+    {
       "name": "hiring-manager",
       "source": "./plugins/hiring-manager",
       "description": "Full-cycle hiring support with EEOC guardrails built into every output; writes job descriptions, screens resumes against the JD, runs compliant candidate research, generates tailored interview questions, processes transcripts into debriefs, and builds advancement recommendations.",

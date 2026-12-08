@@ -1,0 +1,12 @@
+{
+  "name": "guest-board",
+  "description": "Seat a review board of Growth Podcast guests on a PRD, strategy, pricing or launch doc. Each seat is bound to what that guest said in the transcripts, in third person, with timestamped quotes; a chair synthesis surfaces where the guests disagree, and a quote check proves every citation against the transcript.",
+  "version": "0.2.0",
+  "author": {
+    "name": "Ryan Hogg",
+    "url": "https://github.com/ryanhoggpm"
+  },
+  "homepage": "https://github.com/ryanhoggpm/pm-agent-toolkit",
+  "repository": "https://github.com/ryanhoggpm/pm-agent-toolkit",
+  "license": "MIT"
+}

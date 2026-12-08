@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **New skill:** `guest-board` seats a review board of guests from [The Growth Podcast with Aakash Gupta](https://www.news.aakashg.com) on your PRD, strategy or pricing doc, using the [free transcripts](https://github.com/aakashg/growth-podcast-transcripts). Seats speak in third person from what each guest said, the chair names where they disagree, and `board.py verify` checks every quote against the transcript. Worked example in `examples/guest-board/`.
+
 ## 0.2.0 (2026-10-09)
 
 **Install only what you need.** Every skill is now its own plugin, so the marketplace lists each one separately in Claude Code (`/plugin`) and in claude.ai and Cowork (Customize > Plugins). `pm-agent-toolkit` remains as a bundle that installs everything, so existing installs keep working. Each release also attaches one zip per skill for Customize > Skills > Upload.
