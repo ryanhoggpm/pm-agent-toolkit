@@ -22,7 +22,6 @@ lives in that pattern file, which is why the skill itself carries no product.
 """
 import argparse
 import pathlib
-import shutil
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent

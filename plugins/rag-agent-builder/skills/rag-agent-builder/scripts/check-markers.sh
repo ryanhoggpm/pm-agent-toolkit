@@ -18,7 +18,7 @@
 # The names themselves live in marker-patterns.yaml, never in this script, so
 # publishing this file does not publish the list of things you were hiding.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 2
 
 TARGET="."
 PATTERNS=""
