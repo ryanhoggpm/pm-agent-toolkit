@@ -3,19 +3,42 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
 
 jobs:
   gates:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Provenance gate
         run: bash scripts/check-provenance.sh
       - name: Company-marker gate
         env:
           MARKER_PATTERNS: ${{ secrets.MARKER_PATTERNS }}
         run: bash scripts/check-markers.sh
+      - name: Session-URL gate
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/check-session-urls.sh "$BASE_SHA..$HEAD_SHA"
       - name: Skill lint
         run: bash scripts/lint-skills.sh
       - name: Package smoke test
         run: bash scripts/package-skills.sh
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install -r plugins/rag-agent-builder/skills/rag-agent-builder/requirements.txt
+      - run: python -m unittest discover -s tests -v
