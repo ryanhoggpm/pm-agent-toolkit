@@ -11,6 +11,10 @@ Skills are half of a working PM workspace. The other half is the machinery aroun
 
 Install as a plugin and the hooks wire themselves (Claude Code and Cowork; see [platform-support.md](platform-support.md) for chat). Manual wiring and the settings.json snippet: [plugins/pm-system-layer/README.md](../plugins/pm-system-layer/README.md).
 
+## Secrets guard (`secrets-guard` plugin)
+
+Denies Bash, Read, and Grep calls that would print a secrets file into the conversation, and tells Claude a safe way to do the same job. It can refuse a tool call, which nothing in `pm-system-layer` does, so it's separate and the bundle leaves it out. What it catches and what it can't: [plugins/secrets-guard/README.md](../plugins/secrets-guard/README.md).
+
 ## Rules (`rules/`)
 
 - [`writing-style.md`](../rules/writing-style.md): voice rules, audience formats, the shareability guardrail, and how to edit documents when new information changes a conclusion. A starting set to personalize.

@@ -10,7 +10,7 @@ I built these skills for my own job running a network infrastructure product lin
 
 ## What's inside
 
-*17 skills, all live, each its own plugin. More land as they're generalized from daily use.*
+*18 skills, all live, each its own plugin. More land as they're generalized from daily use.*
 
 | Skill | What it does |
 |---|---|
@@ -19,7 +19,7 @@ I built these skills for my own job running a network infrastructure product lin
 | `context-search` | Searches your prior work before you duplicate it |
 | `create-agent` | Design working agents (Claude Code subagents or Managed Agents) that double as panel members |
 | `create-skill` | Scaffolds new skills to this repo's authoring standard |
-| `creative-agency` | Simulated buyer focus group for marketing drafts |
+| `creative-agency` | Simulated buyer focus group for marketing drafts, with a panel picked for each audience |
 | `delegate-to-ollama` | Route drafting work to a local LLM |
 | `delivery-review` | AI product owner: engineering delivery vs committed scope |
 | `guerrilla-marketing-agent` | Weekly market sweep + content drafting on zero budget |
@@ -29,12 +29,14 @@ I built these skills for my own job running a network infrastructure product lin
 | `panel-builder` | Composable expert panels: charter a team once, run it forever |
 | `pm-build` | Gated build orchestrator: why, spec, team, build, converge, with a decision at each gate |
 | `rag-agent-builder` | Knowledge agents that can actually read their corpus: split, scan, verify reach, eval |
+| `repo-release` | Versioning hygiene for your git repos: audit stale tags, apply a release kit, cut releases |
 | `sales-analyst` | Multi-year sales data analysis with portfolio recommendations |
 | `tech-writer` | Workflow-focused technical docs: release notes, guides, demo scripts |
 
 Plus the system layer most skill collections skip:
 
 - **[pm-system-layer](plugins/pm-system-layer/)**: hooks for skill-usage logging, session-start context injection, post-compaction recovery
+- **[secrets-guard](plugins/secrets-guard/)**: a hook that stops Claude from printing a secrets file into the conversation. It blocks tool calls, so you install it separately
 - **rules/**: writing style enforcement, path-scoped rules, a data-sensitivity workflow
 - **docs/**: workspace setup, skill authoring standard, the self-learning loop, and the [platform-diagnostic pattern](docs/platform-diagnostic-pattern.md), a design for read-only state-of-the-platform skills you build against your own stack
 

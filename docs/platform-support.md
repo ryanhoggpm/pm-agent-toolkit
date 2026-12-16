@@ -5,7 +5,7 @@ The same plugin installs everywhere you use Claude, but each surface loads a dif
 | Piece of this toolkit | claude.ai chat (web, desktop, mobile) | Cowork (desktop app) | Claude Code (terminal, IDE, desktop Code tab) |
 |---|---|---|---|
 | Skills | Loads. Scripts run in the code-execution sandbox | Loads | Loads |
-| Hooks (`pm-system-layer`) | Ignored, except in the [unified Claude experience](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude) | Loads | Loads |
+| Hooks (`pm-system-layer`, `secrets-guard`) | Ignored, except in the [unified Claude experience](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude) | Loads | Loads |
 | Subagents a skill creates (`create-agent`, `panel-builder`) | Not available | Loads | Loads |
 | Rules (`rules/`, copied to `.claude/rules/`) | Not read. Paste into project instructions | Not documented. Use project instructions | Loads |
 | `CLAUDE.md` | Not read. Use personal preferences or project instructions | Not documented. Use project instructions | Loads |
@@ -31,5 +31,6 @@ Each skill's frontmatter has a `compatibility` line naming where it works and wh
 | `guest-board` | Needs Python 3 and a local clone of the transcript repo |
 | `pm-build` | Full flow in Claude Code; Cowork handles non-code builds |
 | `rag-agent-builder` | Python scripts; chat needs code execution enabled |
+| `repo-release` | Needs local git repos, Python 3.9+, and the `gh` CLI; the release kit runs on GitHub Actions |
 
 Sources: [Plugin feature support across platforms](https://claude.com/docs/plugins/platform-support), [Plugins](https://claude.com/docs/plugins/overview), [Cowork projects](https://claude.com/docs/cowork/guide/projects), [Create custom skills](https://claude.com/docs/skills/how-to). Checked 2026-12-16; Anthropic updates these surfaces often.

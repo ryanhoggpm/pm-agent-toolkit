@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- **New skill:** `repo-release` keeps versioning honest across the git repos you own. `audit` ranks them by stale tags, version files that disagree with the tag, and missing changelogs. `init` adds a release kit: a changelog, a standing release PR that works out the next version from it, and a tag and GitHub Release on merge.
+- **New plugin:** `secrets-guard` denies Bash, Read, and Grep calls that would print a secrets file into the conversation. Install it on its own; the `pm-agent-toolkit` bundle leaves it out because it blocks tool calls.
+- `creative-agency` picks the panel for each draft from your persona pool, based on who will read it, and prints the weights first. New arguments: `audience:`, `panel:`, and `weights:`. The example pool gains two personas and four presets. A personas file you've already filled in still works, as a single preset.
+
+### Changed
+
+- Every skill description now names the situations it's for instead of listing phrases to match, so requests worded differently still find the skill.
+- `create-skill` teaches the same: the phrases you'd type become its test prompts, not description text. The lint gate fails a description that lists quoted phrases.
+- `pm-build` runs `/repo-release init` on new GitHub repos when that skill is installed.
+
 ## 0.3.1 (2026-12-16)
 
 ### Security
