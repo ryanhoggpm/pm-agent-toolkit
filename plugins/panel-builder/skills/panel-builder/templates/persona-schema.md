@@ -61,6 +61,5 @@ No catchphrases repeated every session.]
   (a real board member, a real customer) requires the user's explicit ok; default to
   archetypes with fictional names.
 - **One member, one lens.** If a definition needs "and also covers...", split it or cut it.
-- **New agent files load at the next session start.** Offer to run the first session
-  immediately with the definitions inlined into the dispatch prompts if the user doesn't
-  want to wait.
+- **New agent files load within a few seconds in Claude Code.** Offer the first session right
+  away. If a member doesn't appear, inline its definition into the dispatch prompt.

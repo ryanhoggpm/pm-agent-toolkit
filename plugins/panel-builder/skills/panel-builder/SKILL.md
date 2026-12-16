@@ -62,8 +62,8 @@ No TBD sections; an intake that can't fill success criteria isn't done.
 ### Step 4: Generate member files
 For each generated member, write `.claude/agents/panel-<name>-<role>.md` per the schema.
 Minimal read-only tools. Library members are referenced in the charter by their existing
-agent name, never copied. New agent files load at next session start; offer to run the
-first session now with the definitions inlined into the dispatch prompts.
+agent name, never copied. Claude Code loads new agent files within a few seconds. If a
+member doesn't appear, inline its definition into the dispatch prompt.
 
 ### Step 5: Offer the first run
 A charter that's never run is a doc, not a panel.
