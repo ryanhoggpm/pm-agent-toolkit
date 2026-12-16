@@ -66,7 +66,7 @@ Each phase writes its result to `BUILD.md` before moving on.
 
 **`code`:**
 1. Check `specify --version`; if missing, `uv tool install specify-cli`.
-2. Create or confirm the repo at `~/src/[slug]/` (on WSL, the Linux filesystem, not `/mnt/c`). Run `specify init [slug] --integration claude --non-interactive`, or `specify init --here --integration claude --non-interactive` inside an existing repo.
+2. Create or confirm the repo at `~/src/[slug]/` (on WSL, the Linux filesystem, not `/mnt/c`). Run `specify init [slug] --integration claude --non-interactive`, or `specify init --here --integration claude --non-interactive` inside an existing repo. For a new GitHub repo, run `/repo-release init` before the first push if that skill is installed.
 3. Follow the spec-kit skills by reading `[repo]/.claude/skills/speckit-[step]/SKILL.md` with the repo as working directory (absolute paths). The PRD supplies `$ARGUMENTS`. If script execution fails, write a handoff prompt to `BUILD.md` for a session opened in the repo.
 4. `speckit-constitution` with the seed from `references/constitution-seed.md`, adapted to the repo.
 5. `speckit-specify` with the PRD's problem, users, stories, and non-goals, no stack. Then `speckit-clarify` (skip with `--short`).
