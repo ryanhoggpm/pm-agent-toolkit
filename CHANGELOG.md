@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 (2026-12-16)
+
 ### Added
 
 - **New skill:** `repo-release` keeps versioning honest across the git repos you own. `audit` ranks them by stale tags, version files that disagree with the tag, and missing changelogs. `init` adds a release kit: a changelog, a standing release PR that works out the next version from it, and a tag and GitHub Release on merge.

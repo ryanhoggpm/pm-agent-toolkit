@@ -1,6 +1,6 @@
 {
   "name": "secrets-guard",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Blocks Bash, Read and Grep calls that would print a secrets file into the conversation, and leaves loading, listing and copying it alone. Runs in Claude Code and Cowork.",
   "author": {
     "name": "Ryan Hogg",
