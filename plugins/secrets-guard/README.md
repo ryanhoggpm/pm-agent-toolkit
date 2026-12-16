@@ -11,7 +11,7 @@ It blocks tool calls, so it's a separate plugin that you choose to install. The 
 | `cat .env`, `grep KEY .env`, the Read tool on `.env` | `set -a; . .env; set +a`, `docker run --env-file .env app` |
 | `cat $(echo .env)`, `ls .env \| xargs cat` | `ls -la .env`, `find . -name '.env*'`, `git check-ignore .env` |
 | `cp .env notes.txt` | `cp .env .env.bak`, `cp .env.example .env` |
-| `. .env; env`, `. .env; echo $API_KEY` | `grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env` (names only) |
+| `. .env; env`, `. .env; echo $DATABASE_URL`, `node --env-file=.env -p process.env` | `grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env` (names only) |
 | `cat .e*`, `cat .e"n"v`, `cat $'\x2eenv'` | `echo .env >> .gitignore`, a commit message that mentions `.env` |
 
 Templates such as `.env.example` and `.env.sample` are never blocked. When it denies a call, Claude gets the reason and a safe way to do the same job.
@@ -50,10 +50,11 @@ It needs `python3` on the path, and nothing else. On native Windows, run Claude 
 It catches accidents. It isn't a security boundary, and someone trying to get around it will. It won't notice:
 
 - a script that opens the file itself, such as `python3 app.py` printing its own config
+- a program that shows a value it was given, such as `curl -v` printing the headers it sends
 - a copy made earlier under a name it doesn't know
 - a search over a whole folder that happens to include the file, such as `grep -r KEY .`
 - secrets in the environment before the command ran
 
-Keep real credentials in a secrets manager, and rotate anything that does reach a transcript. A payload the hook can't parse is let through, so a bug here can't lock you out of a session.
+Keep real credentials in a secrets manager, and rotate anything that does reach a transcript. A payload the hook can't parse is let through, so it can't lock you out of a session. If a check fails partway, only calls that name a secrets file are denied.
 
 The cases it's tested against are in [tests/test_secrets_guard.py](../../tests/test_secrets_guard.py). If it blocks something harmless or misses something it shouldn't, open an issue with the command.

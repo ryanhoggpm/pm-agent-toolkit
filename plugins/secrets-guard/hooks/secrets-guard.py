@@ -23,9 +23,14 @@ command, as in `ls .env | xargs cat` or `cat $(echo .env)`.
 
 SECRETS_GUARD_NAMES adds file names, comma-separated: "prod.env,credentials.json".
 
+After a load, the rest of the command must not print what was loaded: no env
+dump, no echo of a variable the command didn't set itself, no inline program that
+prints the environment. --env-file is fine for a program, not for an inline one.
+
 It's a guardrail against accidents, not a wall. A script that opens the file, a
 copy made earlier under another name, or a grep over a whole directory gets past
-it. Fails open on a payload it can't parse, so it can't brick a session.
+it. Fails open on a payload it can't parse, so it can't brick a session. If a
+check itself fails, a call that names a secrets file is denied.
 """
 import fnmatch
 import json
@@ -67,14 +72,28 @@ PRINTS_NAME = [re.compile(s + r"\s*$") for s in (
     r"^find\b(?!.*\s-(?:exec|execdir|ok|okdir|fprint\w*|fls)\b)[^<>\n]*",
 )]
 LOADS = re.compile(rf"^(?:source|\.)\s+{P}")
-LEAD = re.compile(r"^(?:[({!]\s*|(?:then|do|else|if|while|time)\s+|set\s+-a\s+|\w+=[^\s;]*\s+)+")
+LEAD = re.compile(r"^(?:[({!]\s*|(?:then|do|else|if|while|time|command|builtin|exec|nohup)\s+"
+                  r"|set\s+-a\s+|\w+=[^\s;]*\s+)+")
 CONSUMES = re.compile(r"\b(?:xargs|parallel|read|eval|source|(?:ba|z|da|k)?sh|python3?|perl|ruby|node)\b")
 TRACE = re.compile(r"^set\s+-\w*[xv]|^set\s+-o\s+(?:xtrace|verbose)|^(?:ba|z|da|k)?sh\s+-\w*[xv]")
-DUMP = re.compile(r"^(?:env|printenv(?:\s+\w+)?|export(?:\s+-p)?|declare(?:\s+-\w+)?|typeset(?:\s+-\w+)?|set)\s*(?:>.*)?$")
-ECHOES_VALUE = re.compile(r"^(?:echo|printf)\b.*\$\{?\w*(?:KEY|TOKEN|SECRET|PASS|PWD|CRED)", re.I)
+DUMP = re.compile(r"^(?:[\w./]*/)?(?:env(?:\s+-\S+|\s+\w+=\S*)*|printenv\b[^>]*|export(?:\s+-p)?"
+                  r"|(?:declare|typeset)(?:\s+-\w+(?:\s+\w+)*)?|set)\s*(?:>.*)?$")
+ECHO = re.compile(r"^(?:echo|printf)\b")
+# The environment, as a shell path or an inline program would reach it.
+ENVIRON = r"(?:environ(?!ment)|process\.env|getenv|\bENV\b|\bENVIRON\b)"
+PROC_ENVIRON = re.compile(r"/proc/\S*environ")
+PRINTS_ENVIRON = re.compile(rf"(?:\b(?:print|printf|puts|say|console\.\w+|write|pprint|dumps)\b[^;\n]*{ENVIRON}"
+                            rf"|\bnode\s[^;|\n]*-(?:p|pe|-print)\b[^;\n]*{ENVIRON})")
+EXPANSION = re.compile(r"\$(?:\{([#!]?)(\w+)([^}]*)\}?|([A-Za-z_]\w*))")
+SHELL_VARS = {"HOME", "PWD", "OLDPWD", "USER", "LOGNAME", "HOSTNAME", "SHELL", "PATH", "TMPDIR", "SECONDS",
+              "RANDOM", "LINENO", "PIPESTATUS", "BASHPID", "EUID", "UID"}
+TAKES_STDIN_SECRET = re.compile(r"\s--(?:password-stdin|with-token|[\w-]*-stdin)\b")
 ENV_FILE = re.compile(rf"\s--env-file(?:=|\s+){P}")
 ENV_FILE_TOOLS = re.compile(r"^(?:docker|podman|docker-compose|node|bun|deno|uv|npx)\b")
-PRINTS_CONFIG = re.compile(r"\s(?:env|printenv|config|convert|set)(?:\s|$)")
+PRINTS_CONFIG = re.compile(r"\s(?:\S*/)?(?:env|printenv|config|convert|set|eval)(?:\s|$)")
+# An inline program, or an interpreter left reading one from stdin.
+INLINE_FLAG = re.compile(r"\s(?:-\w*c|-pe|--eval|--print)(?:[\s=]|$)")
+BARE_INTERPRETER = re.compile(r"(?:^|[\s/])(?:(?:ba|z|da|k)?sh|python[\d.]*|node|bun|deno|ruby|perl|php|-)\s*$")
 WRITES_TO = re.compile(rf"(?<![<&\d])\d?>>?\s*({P})")
 INTERPRETS = re.compile(r"(?:\b(?:ba|z|da|k)?sh\s+-\w*c\b|\beval\b|/dev/stdin|\bpython3?\s+-c\b)")
 
@@ -184,20 +203,27 @@ def split_naive(command):
 
 def unquote(s):
     """What the shell sees after quote and backslash removal: .e"n"v -> .env"""
+    if not INTERPRETS.search(s):  # quoted braces are text, such as JSON; keep them from expanding
+        s = re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"",
+                   lambda m: re.sub(r"(?<!\$)\{", "\x01", m.group(0)), s, flags=re.S)
     return re.sub(r"\\(.)", r"\1", s.replace('"', "").replace("'", ""), flags=re.S)
 
 
-def brace_expand(word, limit=256):
-    """Comma brace expansion, enough to see {.,}env -> .env env"""
-    m = re.search(r"\{([^{}]*,[^{}]*)\}", word)
-    if not m:
-        return [word]
-    out = []
-    for part in m.group(1).split(","):
-        out += brace_expand(word[:m.start()] + part + word[m.end():], limit)
-        if len(out) >= limit:
-            break
-    return out[:limit]
+def brace_expand(word, limit=512):
+    """Comma brace expansion, enough to see {.,}env -> .env env. None if it's too big to check."""
+    if len(word) > 4096 or len(re.findall(r"\{[^{}]*,", word)) > 16:
+        return None
+    todo, out = [word], []
+    while todo:
+        w = todo.pop()
+        m = re.search(r"\{([^{}]*,[^{}]*)\}", w)
+        if not m:
+            out.append(w)
+        else:
+            todo += [w[:m.start()] + part + w[m.end():] for part in m.group(1).split(",")]
+        if len(todo) + len(out) > limit:
+            return None
+    return out
 
 
 def names_secret(text):
@@ -206,7 +232,10 @@ def names_secret(text):
     if m:
         return m.group(0)
     for word in re.split(r"[\s;&|()<>`]+", text):
-        for w in brace_expand(word) if "{" in word else [word]:
+        words = brace_expand(word) if "{" in word else [word]
+        if words is None:
+            return word[:60]
+        for w in words:
             if w != word and SECRET.search(w):
                 return word
             base = w.rsplit("/", 1)[-1]
@@ -246,9 +275,87 @@ def copy_is_safe(text):
     return dest.endswith("/") or dest in (".", "..") or bool(SECRET.search(dest.rsplit("/", 1)[-1]))
 
 
+def env_file_is_safe(text):
+    """--env-file hands values to a program. Not safe if that program is inline or prints them."""
+    rest = ENV_FILE.sub("", text)
+    if PRINTS_CONFIG.search(rest) or INLINE_FLAG.search(rest) or BARE_INTERPRETER.search(rest) \
+            or "<" in rest or re.search(ENVIRON, rest):
+        return False
+    # docker uses -e and -p for a variable and a port; elsewhere they run a program.
+    for flag, value in re.findall(r"\s-(e|p)(?:\s+(\S+)|$)", rest):
+        plain = r"[A-Z_][A-Z0-9_]*(?:=[\w./:@,+-]*)?" if flag == "e" else r"[\d.:-]+(?:/(?:tcp|udp))?"
+        if not re.match(r"(?:docker|podman)", text) or not re.fullmatch(plain, value):
+            return False
+    return True
+
+
+def drop_single_quoted(raw):
+    """Remove '...' text and \\$, which the shell doesn't expand. Keeps it all when quoting is unclear."""
+    out, double, i = [], False, 0
+    while i < len(raw):
+        c = raw[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == "'" and not double:
+            end = raw.find("'", i + 1)
+            if end < 0:
+                return raw
+            i = end + 1
+            continue
+        double ^= c == '"'
+        out.append(c)
+        i += 1
+    return raw if double else "".join(out)
+
+
+def expands_loaded(raw, own):
+    """True when shell text expands a variable that may have come from the file."""
+    for op, braced, rest, bare in EXPANSION.findall(raw):
+        name = braced or bare
+        if op == "#" or rest.startswith(("+", ":+")):  # a length, or a word when set
+            continue
+        if op == "!" or not (name.isdigit() or name in SHELL_VARS or name in own):
+            return True
+    return False
+
+
+def prints_after_load(command, segments):
+    """The part of a command that prints what an earlier part loaded, else None."""
+    first = next(i for i, (_, text, _, _) in enumerate(segments) if LOADS.match(text) and names_secret(text))
+    flat = unquote(command)
+    if re.search(r"(?:^|[;&|\s])set\s+-(?!a\b)\w*[xv]", flat) or any(TRACE.match(s[1]) for s in segments):
+        return "shell tracing"
+    m = PROC_ENVIRON.search(flat) or PRINTS_ENVIRON.search(flat)
+    if m:
+        return m.group(0)
+    # Variables this command sets from something other than another variable.
+    own = set(re.findall(r"(?:^|[\s;&|(])(\w+)=(?![\"']?\$(?:\{|\w))", command)) \
+        | set(re.findall(r"\bfor\s+(\w+)\s+in\b", command))
+    for m in re.finditer(r"([^\n;&|]*)<<-?\s*(\w+)([^\n]*)\n(.*?\n)??[ \t]*\2(?=\s|\)|$)", command, re.S):
+        if ">" not in m.group(1) + m.group(3) and expands_loaded(m.group(4) or "", own):
+            return m.group(0)
+    for m in re.finditer(r"<<<([^;&|\n]*)", command):
+        if expands_loaded(drop_single_quoted(m.group(1)), own):
+            return m.group(0)
+    echoing = set()  # depths where an echo is still collecting its arguments
+    for n, (raw, text, depth, sep) in enumerate(segments[first + 1:], first + 1):
+        if DUMP.match(text):
+            return raw
+        echo = bool(ECHO.match(text)) or depth in echoing
+        # Inside $( ) an echo is captured, so it prints only if an outer echo does.
+        if echo and (depth == 0 or any(d < depth for d in echoing)) \
+                and expands_loaded(drop_single_quoted(raw), own) \
+                and not (sep == "|" and TAKES_STDIN_SECRET.search(segments[n + 1][1])):
+            return raw
+        (echoing.add if echo and sep in ("$(", "`") else echoing.discard)(depth)
+    return None
+
+
 def check_command(command):
     """(hit, segment) for the first part that would print a secrets file, else None."""
-    command = drop_heredoc_text(decode_ansi_c(command))
+    full = decode_ansi_c(command)
+    command = drop_heredoc_text(full)
     if not names_secret(unquote(command)):
         return None
     if re.search(r"[<>]\(", command):
@@ -263,16 +370,14 @@ def check_command(command):
     segments = [(raw.strip(), LEAD.sub("", unquote(raw.strip())).strip(), depth, sep)
                 for raw, depth, sep in parts]
     if any(LOADS.match(text) and names_secret(text) for _, text, _, _ in segments):
-        for raw, text, _, _ in segments:
-            if DUMP.match(text) or TRACE.match(text) or ECHOES_VALUE.match(text):
-                return "a loaded secrets file", raw[:160]
-        if re.search(r"(?:^|[;&|\s])set\s+-(?!a\b)\w*[xv]", unquote(command)):
-            return "a loaded secrets file", "shell tracing"
+        printed = prints_after_load(full, segments)
+        if printed:
+            return "a loaded secrets file", printed.strip()[:160]
 
     for n, (raw, text, depth, sep) in enumerate(segments):
         # Writing to the file doesn't print it. `<>` opens for reading too.
         text = WRITES_TO.sub(lambda m: " " if not re.match(r"/(?:dev|proc)/", m.group(1)) else m.group(0), text)
-        if ENV_FILE_TOOLS.match(text) and not PRINTS_CONFIG.search(ENV_FILE.sub("", text)):
+        if ENV_FILE_TOOLS.match(text) and env_file_is_safe(text):
             text = ENV_FILE.sub("", text)
         hit = names_secret(text)
         if not hit or any(p.search(text.strip()) for p in SAFE) or copy_is_safe(text.strip()):
@@ -300,9 +405,14 @@ def check(payload):
 def main():
     try:
         payload = json.load(sys.stdin)
+        tool_input = json.dumps(payload["tool_input"])
+    except Exception:
+        return 0  # not a payload this hook understands
+    try:
         found = check(payload)
     except Exception:
-        return 0
+        m = SECRET.search(tool_input)
+        found = (m.group(0), "the check failed on this call") if m else None
     if found:
         hit, seg = found
         print(json.dumps({"hookSpecificOutput": {

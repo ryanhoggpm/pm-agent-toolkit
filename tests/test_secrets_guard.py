@@ -51,6 +51,20 @@ DENY = [
     "set -x; . .env", "bash -x .env", ". .env; env", "source .env && printenv", ". .env; printenv KEY",
     ". .env; export -p", "set -a; . .env; set", ". .env; echo $API_KEY", ". .env; echo \"${DB_PASSWORD}\"",
     "docker compose --env-file .env config", "docker run --env-file .env alpine env",
+    "set -a; . .env; set +a; echo $DATABASE_URL", ". .env; printf '%s' \"$DSN\"", ". .env; echo ${DSN:0:4}",
+    ". .env; echo \"a $(date) $DSN\"", ". .env; echo $(echo $DSN)", ". .env; X=$DSN; echo $X", ". .env; echo ${!X}",
+    ". .env; cat /proc/self/environ", ". .env; command env", ". .env; /usr/bin/env", ". .env; env -0 | sort",
+    ". .env; declare -p DSN", ". .env; cat <<< $DSN", ". .env; cat <<EOF\n$DSN\nEOF",
+    ". .env; python3 -c 'import os; print(os.environ)'", ". .env; node -p process.env",
+    ". .env; python3 - <<'E'\nimport os\nprint(os.environ[\"DSN\"])\nE",
+    # --env-file into an inline program
+    "docker run --env-file .env alpine cat /proc/self/environ", "docker run --env-file .env alpine sh -c 'echo $K'",
+    "docker run --env-file .env alpine /usr/bin/env", "docker run --env-file .env node:20 node -e 'x(1)'",
+    "node --env-file=.env -e 'console.log(process.env)'", "node --env-file=.env -p process.env",
+    "uv run --env-file .env python -c 'import os; print(os.environ)'", "echo 'x' | node --env-file=.env",
+    "docker run -i --env-file .env alpine sh < x.sh", "bun --env-file=.env --print process.env",
+    # too many braces to expand
+    "cat " + "{a,b}" * 1200 + " .e{n,x}v", "cat " + "{a,b}" * 12 + "{.,x}env",
 ]
 
 ALLOW = [
@@ -64,6 +78,14 @@ ALLOW = [
     ". .env", "source .env", "set -a; . .env; set +a; curl -s https://example.com",
     "set -a && . ./.env && set +a && npm test", "[ -f .env ] && . .env 2>/dev/null; make",
     "docker run --env-file .env app", "docker compose --env-file=.env up -d", "node --env-file .env app.js",
+    "docker run -p 8080:80 -e MODE=prod -e API_KEY --env-file .env app", "uv run --env-file .env python app.py",
+    ". .env; python3 app.py", ". .env; echo \"exit $?\"", ". .env; echo \"${API_KEY:+set} ${#API_KEY}\"",
+    ". .env; echo 'use $API_KEY'", ". .env; code=$(curl -s https://x.test); echo \"HTTP $code\"",
+    ". .env; for f in a b; do echo $f; done", ". .env; cat <<EOF > app.conf\nurl=$DSN\nEOF",
+    ". .env; curl -H \"Authorization: Basic $(echo -n $U:$PASS | base64)\" https://x.test",
+    ". .env; echo $TOKEN | docker login -u me --password-stdin", "echo $DSN; . .env",
+    ". .env; python3 -c 'import os; call(os.environ[\"DSN\"])'",
+    ". .env; curl -d '" + "[" + '{"a":1,"b":2},' * 40 + "]" + "' https://x.test",
     # names and presence
     "grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env", "cut -d= -f1 .env", "grep -q '^API_KEY=' .env",
     "grep -c '^API_KEY=' .env && echo set",
@@ -132,6 +154,15 @@ class Hook(unittest.TestCase):
     def test_bad_payload_fails_open(self):
         for payload in ("", "not json", "[]", '{"tool_input": null}'):
             self.assertEqual(self.run_hook(payload), "")
+
+    def test_failed_check_denies_only_secrets(self):
+        """A bug in the checks must not let a secrets file through, or block anything else."""
+        code = (f"import importlib.util as u, sys; s = u.spec_from_file_location('g', {str(SCRIPT)!r}); "
+                "g = u.module_from_spec(s); s.loader.exec_module(g); g.check = lambda p: 1 / 0; g.main()")
+        for command, want in (("cat .env", True), ("make", False)):
+            r = subprocess.run([sys.executable, "-c", code], text=True, capture_output=True,
+                               input=json.dumps({"tool_name": "Bash", "tool_input": {"command": command}}))
+            self.assertEqual("deny" in r.stdout, want, r.stderr)
 
     def test_long_input_is_fast(self):
         big = "echo '" + "a" * 200_000 + "' # .env\n" + "{a,b}" * 60 + " .env"
