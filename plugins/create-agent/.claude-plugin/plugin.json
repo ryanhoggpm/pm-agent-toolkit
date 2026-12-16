@@ -1,7 +1,7 @@
 {
   "name": "create-agent",
-  "description": "Designs and writes well-scoped working agents, either Claude Code subagents (.claude/agents/*.md) or Claude Managed Agents (API config), from a structured design interview covering scope-as-refusals, routing description, least-privilege tools and permission policies, output contract,...",
-  "version": "0.3.0",
+  "description": "Design and write working agents, as Claude Code subagents or Claude Managed Agents configs, through an interview covering scope, routing, least-privilege tools, output contract, and self-verification. Every agent also works as a panel-builder member.",
+  "version": "0.3.1",
   "author": {
     "name": "Ryan Hogg",
     "url": "https://github.com/ryanhoggpm"

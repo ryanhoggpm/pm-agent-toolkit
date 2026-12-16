@@ -27,7 +27,7 @@
     {
       "name": "create-agent",
       "source": "./plugins/create-agent",
-      "description": "Designs and writes well-scoped working agents, either Claude Code subagents (.claude/agents/*.md) or Claude Managed Agents (API config), from a structured design interview covering scope-as-refusals, routing description, least-privilege tools and permission policies, output contract,...",
+      "description": "Design and write working agents, as Claude Code subagents or Claude Managed Agents configs, through an interview covering scope, routing, least-privilege tools, output contract, and self-verification. Every agent also works as a panel-builder member.",
       "category": "agent-building"
     },
     {
@@ -81,7 +81,7 @@
     {
       "name": "panel-builder",
       "source": "./plugins/panel-builder",
-      "description": "Assembles and runs on-demand expert panels, a composition layer over whatever agent libraries you have installed. Charters a team through a guided intake (job to be done, roster, interaction mode, success criteria), generates persona members where no library agent fits, and executes sessions in...",
+      "description": "Assemble and run on-demand expert panels over the agent libraries you have installed: charter a team once through a guided intake, fill gaps with personas, and run it in one of five modes, from specialist consults to a board session.",
       "category": "agent-building"
     },
     {
