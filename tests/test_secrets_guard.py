@@ -57,6 +57,20 @@ DENY = [
     ". .env; declare -p DSN", ". .env; cat <<< $DSN", ". .env; cat <<EOF\n$DSN\nEOF",
     ". .env; python3 -c 'import os; print(os.environ)'", ". .env; node -p process.env",
     ". .env; python3 - <<'E'\nimport os\nprint(os.environ[\"DSN\"])\nE",
+    # a variable the command set, but from a loaded value, or only sometimes
+    ". .env; X=a$DSN; echo $X", ". .env; X=\"$(echo $DSN)\"; echo $X", ". .env; X=$(date)$DSN; echo $X",
+    ". .env; for v in $DSN; do echo $v; done", ". .env; for v in $(echo $DSN); do echo $v; done",
+    ". .env; echo $DSN; DSN=1", "DSN=1; . .env; echo $DSN", ". .env; DSN=1 true; echo $DSN",
+    ". .env; git tag ' DSN=1'; echo $DSN", ". .env; [ -z \"$DSN\" ] && DSN=none; echo $DSN",
+    ". .env; test -n \"$DSN\" || DSN=none; echo $DSN", ". .env; if x; then DSN=none; fi; echo $DSN",
+    ". .env; X=1; X=$DSN; echo $X",
+    # piping to something that only looks like a login
+    ". .env; echo $DSN | cat # --password-stdin", ". .env; echo $DSN | tee --password-stdin",
+    ". .env; echo $DSN | docker login # --password-stdin", ". .env; echo $DSN | xargs echo docker login --password-stdin",
+    # quotes that hide a brace expansion
+    "echo \\'; cat {.,x}env; echo \\'", "echo hi # don't\ncat {.,x}env\n# can't",
+    "echo 'cat {.,x}env' | bash", "bash --norc -c 'cat {.,x}env'", "bash -c \"cat {.,x}env\"",
+    "echo {.,x}env | xargs cat", "echo '{.,x}env' | xargs -I{} sh -c 'cat {}'",
     # --env-file into an inline program
     "docker run --env-file .env alpine cat /proc/self/environ", "docker run --env-file .env alpine sh -c 'echo $K'",
     "docker run --env-file .env alpine /usr/bin/env", "docker run --env-file .env node:20 node -e 'x(1)'",
@@ -86,6 +100,10 @@ ALLOW = [
     ". .env; echo $TOKEN | docker login -u me --password-stdin", "echo $DSN; . .env",
     ". .env; python3 -c 'import os; call(os.environ[\"DSN\"])'",
     ". .env; curl -d '" + "[" + '{"a":1,"b":2},' * 40 + "]" + "' https://x.test",
+    ". .env; code=$(curl -s -H \"Authorization: Bearer $TOKEN\" https://x.test); echo \"$code\"",
+    ". .env && out=$(make) && echo \"$out\"", ". .env; n=1; n=$n-2; echo $n", ". .env; export MODE=prod; echo $MODE",
+    ". .env; psql -c q | while read -r a b; do echo \"$a $b\"; done", ". .env; for i in $(seq 3); do echo $i; done",
+    ". .env; echo $TOKEN | gh auth login --with-token", ". .env; echo $TOKEN | gh secret set API_TOKEN",
     # names and presence
     "grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env", "cut -d= -f1 .env", "grep -q '^API_KEY=' .env",
     "grep -c '^API_KEY=' .env && echo set",

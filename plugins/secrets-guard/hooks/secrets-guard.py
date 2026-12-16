@@ -87,7 +87,16 @@ PRINTS_ENVIRON = re.compile(rf"(?:\b(?:print|printf|puts|say|console\.\w+|write|
 EXPANSION = re.compile(r"\$(?:\{([#!]?)(\w+)([^}]*)\}?|([A-Za-z_]\w*))")
 SHELL_VARS = {"HOME", "PWD", "OLDPWD", "USER", "LOGNAME", "HOSTNAME", "SHELL", "PATH", "TMPDIR", "SECONDS",
               "RANDOM", "LINENO", "PIPESTATUS", "BASHPID", "EUID", "UID"}
-TAKES_STDIN_SECRET = re.compile(r"\s--(?:password-stdin|with-token|[\w-]*-stdin)\b")
+# Programs that read a credential from stdin and don't print it.
+TAKES_STDIN_SECRET = re.compile(
+    r"^(?:(?:docker|podman|nerdctl|helm(?:\s+registry)?|oras|crane\s+auth)\s+login\b[^#]*\s--password-stdin"
+    r"|(?:gh|glab)\s+auth\s+login\b[^#]*\s--(?:with-token|stdin)|gh\s+secret\s+set\s+\w+)(?=\s|$)")
+TEXT = r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|[^\s\"'\\])*"
+ASSIGN = re.compile(rf"^(?:[({{]\s*|do\s+)*(?:(?:export|local|readonly)\s+)?(\w+)=({TEXT}|.*)$", re.S)
+FOR = re.compile(r"^(?:[({]\s*|do\s+)*for\s+(\w+)\s+in\b(.*)$", re.S)
+READ = re.compile(r"^(?:[({]\s*|do\s+|while\s+|IFS=\S*\s+)*read((?:\s+-[a-zA-Z]+)*)((?:\s+\w+)+)$")
+# Commands that repeat their arguments, so $( ) around one is still the value.
+REPEATS = re.compile(r"^(?:echo|printf|cat|tee|base64|tr|sed|awk|cut|rev|jq|xxd|od)\b")
 ENV_FILE = re.compile(rf"\s--env-file(?:=|\s+){P}")
 ENV_FILE_TOOLS = re.compile(r"^(?:docker|podman|docker-compose|node|bun|deno|uv|npx)\b")
 PRINTS_CONFIG = re.compile(r"\s(?:\S*/)?(?:env|printenv|config|convert|set|eval)(?:\s|$)")
@@ -95,7 +104,8 @@ PRINTS_CONFIG = re.compile(r"\s(?:\S*/)?(?:env|printenv|config|convert|set|eval)
 INLINE_FLAG = re.compile(r"\s(?:-\w*c|-pe|--eval|--print)(?:[\s=]|$)")
 BARE_INTERPRETER = re.compile(r"(?:^|[\s/])(?:(?:ba|z|da|k)?sh|python[\d.]*|node|bun|deno|ruby|perl|php|-)\s*$")
 WRITES_TO = re.compile(rf"(?<![<&\d])\d?>>?\s*({P})")
-INTERPRETS = re.compile(r"(?:\b(?:ba|z|da|k)?sh\s+-\w*c\b|\beval\b|/dev/stdin|\bpython3?\s+-c\b)")
+INTERPRETS = re.compile(r"(?:\b(?:ba|z|da|k)?sh\s+(?:-\S+\s+)*-\w*c\b|\beval\b|/dev/stdin|\bpython3?\s+-c\b"
+                        r"|\|\s*(?:\S*/)?(?:(?:ba|z|da|k)?sh|xargs)\b)")
 
 REASON = (
     "Blocked by the secrets-guard plugin: this {tool} call would print a secrets file "
@@ -201,11 +211,26 @@ def split_naive(command):
     return [(s, 1 if nested else 0, "") for s in re.split(r"\|\||&&|;|\||\n|\$\(|`", command)]
 
 
+def mark_quoted_braces(s):
+    """Turn a quoted { into \\x01. It's text to the shell, such as JSON, and can be too big to expand."""
+    out, quote, i = [], "", 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and quote != "'":
+            out.append(s[i:i + 2])
+            i += 2
+            continue
+        if c in "\"'" and quote in ("", c):
+            quote = "" if quote else c
+        out.append("\x01" if c == "{" and quote and s[i - 1:i] != "$" else c)
+        i += 1
+    return s if quote else "".join(out)
+
+
 def unquote(s):
     """What the shell sees after quote and backslash removal: .e"n"v -> .env"""
-    if not INTERPRETS.search(s):  # quoted braces are text, such as JSON; keep them from expanding
-        s = re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"",
-                   lambda m: re.sub(r"(?<!\$)\{", "\x01", m.group(0)), s, flags=re.S)
+    if not INTERPRETS.search(s):
+        s = mark_quoted_braces(s)
     return re.sub(r"\\(.)", r"\1", s.replace('"', "").replace("'", ""), flags=re.S)
 
 
@@ -235,6 +260,8 @@ def names_secret(text):
         words = brace_expand(word) if "{" in word else [word]
         if words is None:
             return word[:60]
+        if "\x01" in word:  # in case the quoting was misread
+            words = words + (brace_expand(word.replace("\x01", "{")) or [])
         for w in words:
             if w != word and SECRET.search(w):
                 return word
@@ -329,15 +356,13 @@ def prints_after_load(command, segments):
     m = PROC_ENVIRON.search(flat) or PRINTS_ENVIRON.search(flat)
     if m:
         return m.group(0)
-    # Variables this command sets from something other than another variable.
-    own = set(re.findall(r"(?:^|[\s;&|(])(\w+)=(?![\"']?\$(?:\{|\w))", command)) \
-        | set(re.findall(r"\bfor\s+(\w+)\s+in\b", command))
     for m in re.finditer(r"([^\n;&|]*)<<-?\s*(\w+)([^\n]*)\n(.*?\n)??[ \t]*\2(?=\s|\)|$)", command, re.S):
-        if ">" not in m.group(1) + m.group(3) and expands_loaded(m.group(4) or "", own):
+        if ">" not in m.group(1) + m.group(3) and expands_loaded(m.group(4) or "", ()):
             return m.group(0)
     for m in re.finditer(r"<<<([^;&|\n]*)", command):
-        if expands_loaded(drop_single_quoted(m.group(1)), own):
+        if expands_loaded(drop_single_quoted(m.group(1)), ()):
             return m.group(0)
+    own = set()  # variables set since the load, from something other than a loaded value
     echoing = set()  # depths where an echo is still collecting its arguments
     for n, (raw, text, depth, sep) in enumerate(segments[first + 1:], first + 1):
         if DUMP.match(text):
@@ -346,10 +371,51 @@ def prints_after_load(command, segments):
         # Inside $( ) an echo is captured, so it prints only if an outer echo does.
         if echo and (depth == 0 or any(d < depth for d in echoing)) \
                 and expands_loaded(drop_single_quoted(raw), own) \
-                and not (sep == "|" and TAKES_STDIN_SECRET.search(segments[n + 1][1])):
+                and not (sep == "|" and TAKES_STDIN_SECRET.match(segments[n + 1][1])):
             return raw
         (echoing.add if echo and sep in ("$(", "`") else echoing.discard)(depth)
+        track_variables(segments, n, own)
     return None
+
+
+def track_variables(segments, n, own):
+    """Update own for the assignment, for or read that segment n makes, if any."""
+    raw, _, depth, sep = segments[n]
+    k = n
+    read = READ.match(raw)
+    if read:
+        own.update(read.group(2).split())
+        return
+    m = ASSIGN.match(raw) or FOR.match(raw)
+    if not m:
+        conditional = re.match(r"^(?:then|else|elif)\s+(?:(?:export|local|readonly)\s+)?(\w+)=", raw)
+        if conditional:
+            own.discard(conditional.group(1))
+        return
+    name, value = m.groups()
+    opens = sep in ("$(", "`")
+    # NAME=x cmd sets it for cmd only.
+    clean = bool(FOR.match(raw) or opens or re.fullmatch(TEXT, value, re.S))
+    clean = clean and not expands_loaded(drop_single_quoted(value), own)
+    while clean and opens:  # follow $( ) to the end of the value
+        n += 1
+        while n < len(segments) and segments[n][2] > depth:
+            inner, text = segments[n][:2]
+            if REPEATS.match(text) and expands_loaded(drop_single_quoted(inner), own):
+                clean = False
+            n += 1
+        if n < len(segments):
+            clean = clean and not expands_loaded(segments[n][0], own)
+            opens = segments[n][3] in ("$(", "`")
+        else:
+            opens = False
+    # [ -z "$X" ] && X=default, or ... || X=default, may leave the loaded value in place.
+    while k and segments[k - 1][3] in ("&&", "||"):
+        k -= 1
+        if segments[k][3] == "||" or re.match(r"(?:\[|test\b)", segments[k][1]):
+            clean = clean and name in own
+            break
+    (own.add if clean else own.discard)(name)
 
 
 def check_command(command):
