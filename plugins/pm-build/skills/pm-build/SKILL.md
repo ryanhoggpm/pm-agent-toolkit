@@ -66,7 +66,9 @@ Each phase writes its result to `BUILD.md` before moving on.
 
 **`code`:**
 1. Check `specify --version`; if missing, `uv tool install specify-cli`.
-2. Create or confirm the repo at `~/src/[slug]/` (on WSL, the Linux filesystem, not `/mnt/c`). Run `specify init [slug] --integration claude --non-interactive`, or `specify init --here --integration claude --non-interactive` inside an existing repo. For a new GitHub repo, run `/repo-release init` before the first push if that skill is installed.
+2. Create or confirm the repo at `~/src/[slug]/` (on WSL, the Linux filesystem, not `/mnt/c`).
+   - **New:** from `~/src/`, run `specify init [slug] --integration claude --non-interactive`, then `git init` inside it. Spec-kit doesn't create the git repo.
+   - **Existing:** on a fresh branch with a clean working tree, run `specify init --here --force --integration claude --non-interactive`. Without `--force` it refuses a folder that isn't empty; with it, files can be overwritten, so read `git diff` before going on.
 3. Follow the spec-kit skills by reading `[repo]/.claude/skills/speckit-[step]/SKILL.md` with the repo as working directory (absolute paths). The PRD supplies `$ARGUMENTS`. If script execution fails, write a handoff prompt to `BUILD.md` for a session opened in the repo.
 4. `speckit-constitution` with the seed from `references/constitution-seed.md`, adapted to the repo.
 5. `speckit-specify` with the PRD's problem, users, stories, and non-goals, no stack. Then `speckit-clarify` (skip with `--short`).
@@ -82,10 +84,11 @@ Each phase writes its result to `BUILD.md` before moving on.
 1. **Plan.** `code`: `speckit-plan` with the stack the user gives (ask if absent and offer a recommendation), then `speckit-tasks`, then `speckit-analyze` unless `--short`. Non-code: write `plan.md` (approach, design source, constraints from the constitution seed) and `tasks.md` (ordered, `[P]` marks parallel-safe, each task tagged with its story).
 2. **Design source** for `ui` or any visual deliverable: the project's design system or brand skill. Record which one and its version in `plan.md`.
 3. **Builder roster.** Group tasks and map each group to a builder per `references/build-team.md`, installed agents first. A recurring gap that needs its own tools gets `/create-agent`; a gap that needs only a voice goes to the panel.
-4. **Review panel.** Confirm or amend the charter at `outputs/panels/build-[slug]/charter.md`.
-5. Write the roster, task-to-builder map, and parallel plan into `BUILD.md`.
+4. **Release path** for `code`. Record in `BUILD.md` how this repo ships. A new GitHub repo gets a task for `/repo-release init`, placed after the version file exists and before the first push. An existing repo keeps the process it has; `/repo-release status` shows what that is.
+5. **Review panel.** Confirm or amend the charter at `outputs/panels/build-[slug]/charter.md`.
+6. Write the roster, task-to-builder map, and parallel plan into `BUILD.md`.
 
-**Gate 3 bar:** every task has an owner; parallel tasks touch disjoint files; any new agent's routing smoke test passed; the plan passes the constitution check. Wait.
+**Gate 3 bar:** every task has an owner; parallel tasks touch disjoint files; a `code` build names its release path; any new agent's routing smoke test passed; the plan passes the constitution check. Wait.
 
 ### Phase 4: Build
 
@@ -96,20 +99,20 @@ Execute `tasks.md` in dependency order, one phase or user story at a time, marki
 | `code` | `speckit-implement`, scoped per phase. Parallel builders run in separate worktrees; the main session merges. |
 | `ui` | The design system skill from `plan.md`; production UI follows the target repo's conventions |
 | `agent-asset` | `/create-skill` for workflows, `/create-agent` for workers, `/panel-builder` for panels. Spec acceptance criteria answer their design interviews. |
-| `doc` | The workspace's deck, document, or `/html-render` skill; `/tech-writer` for product docs |
+| `doc` | The workspace's deck, document, or `/html-render` skill; `/tech-writer` for product docs; `/creative-agency` on marketing copy, with `audience:` set to the Gate 1 persona |
 
 ### Phase 5: Converge and review, then Gate 4
 
 1. **Converge.** `code`: run `speckit-converge` and implement whatever it appends until it reports Converged. Non-code: walk every acceptance criterion and mark pass or fail with evidence (file, screenshot, render, test output).
 2. **Verify for real.** Run tests, render the deck, smoke-test skill or agent routing, open the UI. Converged without execution evidence is not converged.
 3. **Panel run** on the deliverable: "Does this meet the spec and the why, and what would block shipping it?"
-4. **Pre-ship checks:** secret scan before any external push; the repo's attribution and commit-message rules.
+4. **Pre-ship checks:** secret scan before any external push; the repo's attribution and commit-message rules. For `code`, every change users will notice has a line under **Unreleased** in the changelog, and version files are untouched outside a release PR.
 
-**Gate 4:** present pass/fail by story, panel conflicts, and open items tiered as blocking or post-ship. The user picks ship, iterate (back to Phase 4 with named tasks), or park. On ship, offer to file follow-ons in the team's tracker (Jira, Linear, GitHub Issues) and to move finalized docs into `context/`.
+**Gate 4:** present pass/fail by story, panel conflicts, and open items tiered as blocking or post-ship. The user picks ship, iterate (back to Phase 4 with named tasks), or park. On ship, `code` goes out through the release path recorded at Gate 3; merging, tagging, and pushing each need the user's yes. Then offer to file follow-ons in the team's tracker (Jira, Linear, GitHub Issues) and to move finalized docs into `context/`.
 
 ## Worked example (fictional)
 
-A PM at Coppermine Systems runs `/pm-build a CLI that exports CM-900 port inventory to CSV`. Phase 0 classifies it `code`, slug `port-export`. Gate 1 pins the persona (a field engineer auditing a rack), the trigger (pre-migration inventory), and the success signal (export of 48 ports in under 10 seconds). Phase 2 inits `~/src/port-export/` with spec-kit; Gate 2's panel flags a missing story for partial-failure output. The build runs one builder, converges with a passing test run, and Gate 4 ships with two post-ship items filed as issues.
+A PM at Coppermine Systems runs `/pm-build a CLI that exports CM-900 port inventory to CSV`. Phase 0 classifies it `code`, slug `port-export`. Gate 1 pins the persona (a field engineer auditing a rack), the trigger (pre-migration inventory), and the success signal (export of 48 ports in under 10 seconds). Phase 2 inits `~/src/port-export/` with spec-kit; Gate 2's panel flags a missing story for partial-failure output. Phase 3 plans a `/repo-release init` task, since the repo is new and headed for GitHub. The build runs one builder, converges with a passing test run, and Gate 4 ships as v0.1.0 with two post-ship items filed as issues.
 
 ## Exit checklist
 
@@ -118,8 +121,9 @@ A PM at Coppermine Systems runs `/pm-build a CLI that exports CM-900 port invent
 - [ ] **No silent scope growth:** anything not in spec.md is logged as a spec change or deferred
 - [ ] **Existing skills did the work:** no re-implemented PRD, design, ticket, or panel logic inline
 - [ ] **Panel dissent preserved** in members' words at each gate
+- [ ] **Release path followed:** for `code`, changelog lines written and no version bump outside a release PR
 - [ ] **Specificity:** real file paths, repo names, versions, and ticket keys
 
 ## Related skills
 
-**Before:** `/context-search`. **Inside:** `/panel-builder`, `/create-agent`, `/create-skill`, `/html-render`, `/tech-writer`, spec-kit skills in the build repo. All optional; each step names its fallback.
+**Before:** `/context-search`. **Inside:** `/panel-builder`, `/create-agent`, `/create-skill`, `/html-render`, `/tech-writer`, `/creative-agency`, `/repo-release`, spec-kit skills in the build repo. All optional; each step names its fallback.

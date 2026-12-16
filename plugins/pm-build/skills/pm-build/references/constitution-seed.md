@@ -11,7 +11,7 @@ Pass the relevant principles as `$ARGUMENTS` to `speckit-constitution` for `code
 5. **Tests prove acceptance criteria.** Every P1 acceptance scenario has an automated test or a recorded manual verification. Converged requires a passing run, not a read-through.
 6. **Match the codebase.** Existing repos keep their framework, structure, naming, and comment density. No new dependency without a line in plan.md saying why.
 7. **Branded UI uses the design system.** Tokens and components come from the project's design system; no ad hoc colors or fonts.
-8. **Repo hygiene.** Follow the repo's commit attribution rules. Public repos keep internal ticket IDs, roadmap language, and private names out of commits, PRs, and docs, and the README gets a human review before the first public push.
+8. **Repo hygiene.** Follow the repo's commit attribution rules. A change users will notice adds a line under Unreleased in the changelog; version files change only in a release PR. Public repos keep internal ticket IDs, roadmap language, and private names out of commits, PRs, and docs, and the README gets a human review before the first public push.
 9. **Simplicity gate.** Start with the smallest structure that meets P1. Added layers need a written reason in plan.md's Complexity Tracking.
 
 ## Governance line

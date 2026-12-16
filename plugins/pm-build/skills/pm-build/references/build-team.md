@@ -20,6 +20,8 @@ Map task groups (from tasks.md) to builders. Source in this order and stop at th
 
 One panel per build, chartered with `/panel-builder` at `outputs/panels/build-[slug]/charter.md`, mode `review-board`. Without panel-builder, dispatch each reviewer lens directly with the gate question and collect answers side by side. It runs at Gate 2 (spec), Gate 4 (deliverable), and Gate 3 only when the plan carries a major architecture choice.
 
+For marketing copy, `/creative-agency` runs the Gate 4 review instead; it brings its own personas and picks the panel from the audience.
+
 **Roster:** 3-5 members, starting from the type's default lenses in `routing.md`. Each lens must conflict with at least one other. Sources: installed reviewer agents, domain specialists, and generated personas for the deliverable's real users (a field engineer, a partner admin).
 
 **Charter success criteria** come from spec.md: the P1 acceptance criteria plus the Gate 1 success signal.

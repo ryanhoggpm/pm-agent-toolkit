@@ -93,4 +93,4 @@ The PM approves `init` on `fleet-cli` only. The kit goes in on a branch, and aft
 ## Handoff
 
 - **Before this:** `/context-search` for past decisions on how a repo releases.
-- **After this:** `/tech-writer` when a release needs notes for customers rather than a changelog. `/pm-build` runs `init` for new code repos when this skill is installed.
+- **After this:** `/tech-writer` when a release needs notes for customers rather than a changelog. `/pm-build` plans `init` as a task in builds that create a GitHub repo.
