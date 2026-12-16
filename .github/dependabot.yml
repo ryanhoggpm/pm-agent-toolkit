@@ -6,5 +6,8 @@ updates:
       interval: monthly
   - package-ecosystem: pip
     directory: /plugins/rag-agent-builder/skills/rag-agent-builder
+    # Minimums are the oldest version that works, so leave them alone when the
+    # range already allows the new release.
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: monthly
