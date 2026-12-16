@@ -4,7 +4,7 @@ The workspace improves itself through two files. Copy this rule into your projec
 
 ## What gets tracked
 
-**`.claude/logs/skill-usage.log`** (automated): the `track-skill-usage.sh` hook appends one line per skill invocation: `timestamp | skill | args`. Reviewed weekly.
+**`.claude/logs/skill-usage.log`** (automated): the `track-skill-usage.sh` hook appends one tab-separated line per skill invocation: timestamp, skill, args. Reviewed weekly.
 
 **`context/learning-log.md`** (human-curated): updated at natural endpoints, i.e. after major outputs, weekly reviews, and corrections. Tracks:
 

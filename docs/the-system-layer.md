@@ -4,12 +4,12 @@ Skills are half of a working PM workspace. The other half is the machinery aroun
 
 ## Hooks (`pm-system-layer` plugin)
 
-- `track-skill-usage.sh`: logs every skill invocation (`timestamp | skill | args`) to `.claude/logs/skill-usage.log`. Feeds the weekly review.
+- `track-skill-usage.sh`: logs every skill invocation (one tab-separated line: timestamp, skill, args) to `.claude/logs/skill-usage.log`. Feeds the weekly review.
 - `session-start.sh`: injects your last few skill usages and git status at session start, so no session opens blind.
 - `post-compact.sh`: after context compaction, re-surfaces the last skills used and points at `/context-search` for recovery.
 - `track-visual-taste.sh`: on HTML/CSS edits, nudges Claude to log design feedback to `context/design-taste.md`, so taste accumulates instead of being re-litigated per session.
 
-Install as a plugin and the hooks wire themselves (Claude Code and Cowork; claude.ai chat ignores hooks). Manual wiring and the settings.json snippet: [plugins/pm-system-layer/README.md](../plugins/pm-system-layer/README.md).
+Install as a plugin and the hooks wire themselves (Claude Code and Cowork; see [platform-support.md](platform-support.md) for chat). Manual wiring and the settings.json snippet: [plugins/pm-system-layer/README.md](../plugins/pm-system-layer/README.md).
 
 ## Rules (`rules/`)
 
