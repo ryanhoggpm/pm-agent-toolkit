@@ -8,9 +8,9 @@ All of these are in the [Claude plugin directory](https://claude.com/plugins) (`
 
 | Plugin | What it unlocks here |
 |---|---|
-| **GitHub** | `delivery-review` against real PRs, issues, and commit history instead of pasted summaries |
+| **GitHub** | `delivery-review` against real PRs, issues, and commit history instead of pasted summaries. `repo-release` and `pm-build` code builds use the `gh` CLI instead |
 | **Firecrawl** | `guerrilla-marketing-agent` market sweeps and competitor page scrapes; research inputs for `creative-agency` |
-| **Playwright** | Browser capture for prototype review loops; walking a competitor's UX to brief a `creative-agency` panel |
+| **Playwright** | Browser capture for prototype review loops; walking a competitor's UX before a `creative-agency` run |
 | **Frontend Design** | Raises the output bar for `html-render` pages and `bolt-dev` frontends |
 | **Context7** | Version-accurate library docs during `api-review` and `bolt-dev` sessions |
 | **Superpowers** | A process layer (brainstorming, TDD, systematic debugging) under any build work these skills feed into |
@@ -27,6 +27,14 @@ The directory is deep (language servers, security scanners, deploy targets); bro
 - General engineering-subagent collections (security engineer, SRE, network engineer, compliance auditor and kin) fill specialist-consult seats well; several circulate on GitHub as `.claude/agents/` drops.
 
 When no library covers a seat, `create-agent` builds the missing specialist to a standard (least-privilege tools, output contract with a failure shape, panel-seat section) that works standalone and as a panel member.
+
+## Command-line tools
+
+| Tool | Used by |
+|---|---|
+| [spec-kit](https://github.com/github/spec-kit) (`uv tool install specify-cli`) | `pm-build` code builds: specify, plan, tasks, implement, converge |
+| [GitHub CLI](https://cli.github.com) (`gh`) | `repo-release`, and opening PRs from `pm-build` |
+| [gitleaks](https://github.com/gitleaks/gitleaks) | The secret scan `pm-build` and `repo-release` run before a push. `secrets-guard` covers the conversation, not your commits |
 
 ## MCP servers
 

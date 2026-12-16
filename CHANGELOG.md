@@ -12,7 +12,12 @@
 
 - Every skill description now names the situations it's for instead of listing phrases to match, so requests worded differently still find the skill.
 - `create-skill` teaches the same: the phrases you'd type become its test prompts, not description text. The lint gate fails a description that lists quoted phrases.
-- `pm-build` runs `/repo-release init` on new GitHub repos when that skill is installed.
+- `pm-build` plans how a code build will ship: new GitHub repos get a `/repo-release init` task, changelog lines are checked before Gate 4, and the release path is recorded in `BUILD.md`. Marketing copy gets its final review from `/creative-agency`.
+- Docs: how to update, how to contribute, command-line companions, and workflow recipes for building, releasing, marketing copy, and pressure-testing a decision.
+
+### Fixed
+
+- `pm-build`: the spec-kit setup works in an existing repo, where it needs `--force`, and creates the git repo for a new one, which spec-kit doesn't do.
 
 ## 0.3.1 (2026-12-16)
 
