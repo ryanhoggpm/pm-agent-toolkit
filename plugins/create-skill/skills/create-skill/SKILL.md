@@ -1,6 +1,6 @@
 ---
 name: create-skill
-description: Build a new Claude skill to a 10-rule authoring standard (routing-engineered description, read-first table, shipped output template, exit checklist), or audit an existing skill against that standard. Use when the user says "make this a skill", "turn this workflow into a command", "build a skill for X", "review my skill", or catches themselves pasting the same instructions a second time. Do NOT use for one-off prompts or tasks that change shape every run; handle those directly in conversation.
+description: Build a new Claude skill to a 10-rule authoring standard (routing description, read-first table, shipped output template, exit checklist), or audit an existing skill against it. Use when a workflow or set of instructions keeps being repeated and should become a command, or when a skill triggers badly or produces generic output. Do NOT use for one-off prompts or tasks that change shape every run; handle those directly in conversation.
 compatibility: Claude Code or Cowork with a writable workspace. In Chat it drafts the skill folder for you to zip and upload.
 ---
 
@@ -32,7 +32,7 @@ If there's no project CLAUDE.md, use `context/` and `outputs/` as path defaults.
 List installed skills and scan their descriptions for the proposed job. Three outcomes:
 
 - **Covered:** point at the existing skill; stop.
-- **Adjacent:** propose extending it or carving a clean boundary between the two. Two skills sharing one job split the trigger phrases and both under-route.
+- **Adjacent:** propose extending it or carving a clean boundary between the two. Two skills sharing one job compete for the same requests and both under-route.
 - **New:** proceed.
 
 ### 2. Discover the job
@@ -40,7 +40,7 @@ List installed skills and scan their descriptions for the proposed job. Three ou
 Ask only the questions the user hasn't already answered:
 
 1. The job in one sentence. What do they do today without the skill?
-2. Trigger phrases: 3 to 5 things they'd actually type.
+2. Triggers: 3 to 5 things they'd actually type. These become the routing test, not text in the description.
 3. What does done look like? Output type, location, audience.
 4. Which context files does it need? Which tools or MCPs?
 5. What runs before or after it (chaining)?
@@ -60,7 +60,7 @@ Settle three things:
 
 Copy the structure from `templates/skill-template.md` and fill every section. While drafting, enforce the standard's load-bearing rules:
 
-- Description: what/when in sentence 1, 3+ trigger phrases in the user's words (from Step 2, verbatim), exactly one "Do NOT use for X" boundary, third person, under 1024 chars.
+- Description: what it does, the situations that should load it as intent categories (not quoted phrases), exactly one "Do NOT use for X" boundary, under 1024 chars.
 - Body in imperative voice. Instructions, not documentation.
 - Read-first table with specific extraction targets, plus what to do when a file is missing.
 - Output template as a real file in the new skill's `templates/`.
@@ -106,7 +106,7 @@ For "review my skill" / `/create-skill` pointed at an existing skill:
 Before handing the skill over, verify:
 
 - [ ] Existence check ran; no installed skill covers this job
-- [ ] Description: what/when in sentence 1, 3+ verbatim trigger phrases, one Do-NOT boundary, third person, 100 to 1024 chars
+- [ ] Description: what it does, when to use it as intent categories with no quoted phrase list, one Do-NOT boundary, 100 to 1024 chars
 - [ ] Folder is kebab-case and matches `name:`; file is exactly `SKILL.md`
 - [ ] Read-first table names real paths with specific extraction targets and a missing-file behavior
 - [ ] Output template exists as a file in the new skill's `templates/`

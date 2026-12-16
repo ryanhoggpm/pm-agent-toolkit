@@ -1,0 +1,17 @@
+{
+  "description": "Keeps secrets files out of the conversation",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/secrets-guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

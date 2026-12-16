@@ -39,7 +39,7 @@
     {
       "name": "creative-agency",
       "source": "./plugins/creative-agency",
-      "description": "Run a marketing draft through a simulated focus group of weighted buyer personas, producing per-persona reactions (what each would cut or share), a conflict-resolving synthesis, a shipped-claims check, and a revised draft calibrated to audience weighting.",
+      "description": "Run a marketing draft through a simulated focus group of buyer personas, choosing the panel and weights from who will read it, and return per-persona reactions, a conflict-resolving synthesis, a shipped-claims check, and a revised draft.",
       "category": "marketing"
     },
     {
@@ -112,6 +112,18 @@
       "name": "pm-system-layer",
       "source": "./plugins/pm-system-layer",
       "description": "Session hooks for a skill workspace: logs skill usage, opens each session with recent skills and uncommitted work, re-surfaces context after compaction, and nudges design-feedback logging. Runs in Claude Code and Cowork.",
+      "category": "workspace"
+    },
+    {
+      "name": "repo-release",
+      "source": "./plugins/repo-release",
+      "description": "Keep release tags honest across the repos you own: audit for stale tags, version mismatches and missing changelogs, then add a release kit that turns your changelog into a standing release PR, a tag and a GitHub Release.",
+      "category": "delivery"
+    },
+    {
+      "name": "secrets-guard",
+      "source": "./plugins/secrets-guard",
+      "description": "Blocks Bash, Read and Grep calls that would print a secrets file into the conversation, and leaves loading, listing and copying it alone. Runs in Claude Code and Cowork.",
       "category": "workspace"
     },
     {

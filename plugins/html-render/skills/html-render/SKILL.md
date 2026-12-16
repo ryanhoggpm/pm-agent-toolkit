@@ -1,6 +1,6 @@
 ---
 name: html-render
-description: 'Render existing content (a markdown file or the conversation''s output) as a self-contained, brand-themed HTML file with a gradient header, stat cards, callouts, and themed tables, then run a pre-save QA pass that catches templated-looking output. Use when finished content needs to become a shareable HTML page: "render this as HTML", "make this HTML", "branded version of this report", or an --html flag. Do NOT use to write new content or build a slide deck from scratch; it renders what already exists, and asks before any restructuring a format demands.'
+description: Render existing content (a markdown file or the conversation's output) as one self-contained, brand-themed HTML file with a gradient header, stat cards, callouts, and themed tables, then run a QA pass that catches templated-looking output. Use when a finished report, brief, or analysis needs to be shared as a polished web page, or a command carries an --html flag. Do NOT use to write new content or build a slide deck; it renders what already exists.
 compatibility: Works in Chat, Cowork, and Claude Code.
 ---
 

@@ -13,6 +13,7 @@
 | Deliverable | [repo, skill folder, or output path] |
 | Review panel | outputs/panels/build-[slug]/charter.md |
 | Spec-kit version | [specify --version, code builds only] |
+| Release path | [/repo-release kit, the repo's own process, or none and why; code builds only] |
 
 ## Brief (agent-asset and doc builds only)
 

@@ -1,6 +1,6 @@
 ---
 name: delegate-to-ollama
-description: Route a prompt to a local Ollama model and return the response inline, as a manual failover when cloud usage limits hit or when a draft must stay fully local. Use when the user says "delegate to ollama", "run this locally", "ask the local model", or hits a rate limit mid-task. Do NOT use for tasks needing workspace file reads, tool calls, or multi-step agentic work; the local model gets only the prompt text you send it.
+description: Send a prompt to a local Ollama model and return the response inline, labeled with the model that wrote it. Use when a usage limit blocks work that a local model could draft, when content must not leave the machine, or when someone wants a local model's take. Do NOT use for tasks needing workspace files, tool calls, or multi-step agentic work; the local model gets only the prompt text you send it.
 compatibility: Claude Code, or Cowork running on your computer, with network access to an Ollama host. Not Chat.
 ---
 

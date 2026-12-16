@@ -1,6 +1,6 @@
 ---
 name: guerrilla-marketing-agent
-description: 'Zero-budget marketing intelligence and content drafting for a product line: a weekly SERP, news, and community sweep that diffs against your baseline and surfaces 3 concrete actions, plus draft modes for blogs, competitor-comparison pages, social posts, FAQ schema, and customer emails. Use when the user says "run the marketing monitor", "what are competitors publishing", "draft a comparison page", "draft an SEO blog post against a competitor", or on a weekly cadence. Do NOT use for pressure-testing finished copy against buyer personas; run /creative-agency on drafts before they publish.'
+description: Zero-budget marketing intelligence and content drafting for a product line. Sweeps search results, news, and communities, compares them with your baseline, and surfaces 3 concrete actions; also drafts blogs, competitor-comparison pages, social posts, FAQ schema, and customer emails. Use when a product needs a regular read on competitors and search visibility, or a first draft of content that answers one. Do NOT use for testing a finished draft on buyer personas; use /creative-agency instead.
 compatibility: Works in Chat, Cowork, and Claude Code. Web search improves SERP and competitor monitoring.
 ---
 

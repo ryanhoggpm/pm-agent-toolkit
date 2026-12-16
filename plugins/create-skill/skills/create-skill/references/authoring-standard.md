@@ -10,7 +10,7 @@ The rules exist because skills fail in predictable ways: they don't trigger, the
 
 Claude decides whether to load a skill from its name and description alone. The body never gets read if the description misses. So the description carries the routing load:
 
-- Sentence 1 says what the skill does and when to use it.
+- Sentence 1 says what the skill does and what it produces.
 - The situations that should load it, described as intent categories ("when a PRD needs engineering tickets"), not a list of exact phrases. Current models route on meaning; quoted phrase lists overfit and miss paraphrases.
 - Exactly one boundary clause: "Do NOT use for X; use /other-skill instead" (or "handle directly"). One boundary keeps routing crisp; a pile of exclusions dilutes it.
 - Third person throughout. The description is read by a router, not a person.

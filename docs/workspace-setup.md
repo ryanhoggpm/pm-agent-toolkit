@@ -8,8 +8,12 @@ your-workspace/
 │   └── reference/      # product docs, specs, external material
 ├── outputs/            # everything skills generate for you
 └── .claude/
-    └── skills/         # if installing by manual copy
+    ├── agents/         # subagents that create-agent and panel-builder write
+    ├── rules/          # rules you copy from this repo
+    └── skills/         # skills create-skill writes, or that you copy by hand
 ```
+
+Two skills also work outside the workspace: `pm-build` puts code repos in `~/src/<name>/`, and `repo-release` scans the folders named in `~/.config/repo-release/config.json`.
 
 Two conventions the skills assume:
 

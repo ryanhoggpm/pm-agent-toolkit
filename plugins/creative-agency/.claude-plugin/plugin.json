@@ -1,6 +1,6 @@
 {
   "name": "creative-agency",
-  "description": "Run a marketing draft through a simulated focus group of weighted buyer personas, producing per-persona reactions (what each would cut or share), a conflict-resolving synthesis, a shipped-claims check, and a revised draft calibrated to audience weighting.",
+  "description": "Run a marketing draft through a simulated focus group of buyer personas, choosing the panel and weights from who will read it, and return per-persona reactions, a conflict-resolving synthesis, a shipped-claims check, and a revised draft.",
   "version": "0.3.1",
   "author": {
     "name": "Ryan Hogg",

@@ -1,0 +1,16 @@
+{
+  "roots": [
+    "~/src",
+    "~/projects"
+  ],
+  "owned": [
+    "your-github-name",
+    "your-org/one-repo"
+  ],
+  "exempt": {
+    "your-github-name/website": "deployed continuously from main"
+  },
+  "fetchHosts": [
+    "github.com"
+  ]
+}
