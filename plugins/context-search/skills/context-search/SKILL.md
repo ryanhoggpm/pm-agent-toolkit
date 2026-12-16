@@ -1,6 +1,6 @@
 ---
 name: context-search
-description: Search prior work across the workspace's outputs/, context/, and memory folders before starting any task that might duplicate it, returning up to 15 ranked results with file paths, modified dates, and matching snippets. Use when the user says "have we already written about X", "find prior work on", "what did we decide about", or before drafting a document that may already exist. Do NOT use for web research or code search; this searches the local markdown knowledge base only.
+description: Search prior work across the workspace's outputs/, context/, and memory folders, returning up to 15 ranked results with file paths, modified dates, and matching snippets. Use when someone asks what's already been written or decided about a topic, or before starting a document, analysis, or plan that may already exist. Do NOT use for web research or code search; this covers the local markdown knowledge base only.
 allowed-tools: Read Glob Grep
 compatibility: Claude Code or Cowork, run inside a workspace folder (outputs/, context/). Not useful in Chat, which has no workspace to search.
 ---

@@ -2,6 +2,7 @@
 # Skill lint: every published SKILL.md meets the authoring standard.
 #   - frontmatter is valid YAML with a name and a description
 #   - description >= 100 chars and contains a routing boundary ("use /" pointer or "NOT")
+#   - description has no list of quoted trigger phrases (they overfit; describe the situation)
 #   - SKILL.md <= 350 lines
 #   - has a read-first table, references a template, ends with an exit checklist
 #   - frontmatter keys limited to the Agent Skills spec (claude.ai upload rejects others)
@@ -58,6 +59,9 @@ for f in sorted(pathlib.Path("plugins").glob("*/skills/*/SKILL.md")):
         bad = 1
     if len(meta["description"]) > 1024:
         print(f"LINT {f.parent.name}: description over 1024 chars")
+        bad = 1
+    if len(re.findall(r'"[^"]+"', meta["description"])) >= 2:
+        print(f"LINT {f.parent.name}: description lists quoted phrases; describe the situations instead")
         bad = 1
     if not meta.get("compatibility"):
         print(f"LINT {f.parent.name}: add a compatibility line (where it works, what it needs)")

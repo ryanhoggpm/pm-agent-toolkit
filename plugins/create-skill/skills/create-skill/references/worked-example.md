@@ -7,7 +7,7 @@ A PM at Harborlight Analytics (fictional B2B SaaS, ~200 customers) keeps writing
 **Job in one sentence?**
 "When a customer churns, produce a one-page postmortem: timeline, missed signals, root cause, and one process change, so the exec team stops getting a different format every time."
 
-**Trigger phrases?**
+**What would you type?**
 "churn postmortem for Acme", "we lost [customer], write it up", "why did [customer] leave".
 
 **What does done look like?**
@@ -26,13 +26,13 @@ After: their status-update workflow picks up the process change. Before: nothing
 
 ```yaml
 description: Write a one-page churn postmortem (timeline, missed signals,
-  root cause, one process change) when a customer cancels. Use when the user
-  says "churn postmortem for X", "we lost [customer], write it up", "why did
-  [customer] leave", or names a churned account. Do NOT use for save-plays on
-  at-risk accounts that haven't churned; handle those directly in conversation.
+  root cause, one process change) for a customer that cancelled. Use when an
+  account has churned and someone needs to know why, or needs it written up.
+  Do NOT use for save-plays on at-risk accounts that haven't churned; handle
+  those directly in conversation.
 ```
 
-What/when in sentence 1, three trigger phrases, one boundary, third person, routable.
+What it does, then when to use it as situations rather than phrases, then one boundary. The trigger phrases from the interview aren't in here; they become the test prompts.
 
 ## The shipped folder
 

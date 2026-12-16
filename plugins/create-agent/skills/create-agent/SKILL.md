@@ -1,6 +1,6 @@
 ---
 name: create-agent
-description: Designs and writes well-scoped working agents, either Claude Code subagents (.claude/agents/*.md) or Claude Managed Agents (API config), from a structured design interview covering scope-as-refusals, routing description, least-privilege tools and permission policies, output contract, self-verification, and a panel seat so every agent is usable standalone AND as a /panel-builder member. Use when the user says "create an agent", "I need a subagent for X", "turn this role into an agent", or when /panel-builder needs a working specialist no installed library covers. Do NOT use for advisory-only voices (use /panel-builder's persona schema) or repeatable workflows without their own context (use /create-skill).
+description: Design and write well-scoped working agents, as Claude Code subagents (.claude/agents/*.md) or Claude Managed Agents configs, through an interview covering scope, routing, least-privilege tools, output contract, self-verification, and a panel seat. Use when a role or recurring job needs its own context and tools, when an existing agent definition needs a review, or when /panel-builder needs a specialist no installed library covers. Do NOT use for repeatable workflows the main session can run; use /create-skill instead.
 compatibility: Claude Code (writes subagents to .claude/agents/). Managed Agent configs can also be drafted in Chat or Cowork.
 ---
 

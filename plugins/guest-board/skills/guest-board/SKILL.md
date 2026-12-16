@@ -1,6 +1,6 @@
 ---
 name: guest-board
-description: Seat a review board of real Growth Podcast guests on your product doc, each seat bound to what that guest actually said in the transcripts, producing per-seat verdicts with timestamped quotes, a chair synthesis that surfaces where the guests disagree about your doc, the top fixes, and a quote check that proves every citation against the transcript. Use when the user says "guest board", "run my PRD past the podcast guests", "what would practitioners say about this doc", or wants a cited multi-perspective review of a PRD, strategy, pricing or launch plan. Do NOT use for a single cited answer to a question (use the transcript repo's /ask-the-pod) or for marketing copy against buyer personas (use /creative-agency).
+description: Seat a review board of real Growth Podcast guests on a product doc, each seat bound to what that guest said in the transcripts, and return per-seat verdicts with timestamped quotes, a synthesis of where the guests disagree, the top fixes, and a check that proves every quote. Use when a PRD, strategy, pricing, or launch doc needs outside practitioner views with citations. Do NOT use for a single cited answer to a question; the transcript repo's /ask-the-pod does that.
 compatibility: Claude Code or Cowork with Python 3 and a local clone of github.com/aakashg/growth-podcast-transcripts. Uses subagents for seats when the Agent tool exists; runs seats in sequence otherwise.
 license: MIT (skill). Transcripts are Aakash Gupta's, under that repo's LICENSE.
 ---

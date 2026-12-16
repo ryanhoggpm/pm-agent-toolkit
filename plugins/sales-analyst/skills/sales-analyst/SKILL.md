@@ -1,6 +1,6 @@
 ---
 name: sales-analyst
-description: Analyze multi-year sales pivot tables into YoY revenue, unit, and ASP trends, lifecycle classification, external market-event correlation, and Invest/Maintain/Harvest/Exit portfolio verdicts with a data quality audit. Use when the user says "analyze this sales data", "run sales-analyst", "why did revenue move", "which products should we invest in", or shares a revenue or unit pivot table. Do NOT use for pipeline forecasting or single-deal analysis; it interprets shipped historical revenue and unit data only.
+description: Analyze multi-year sales data into YoY revenue, unit, and ASP trends, lifecycle classification, external market-event correlation, and Invest/Maintain/Harvest/Exit portfolio verdicts, with a data quality audit. Use when shipped revenue or unit history, such as a pivot table, needs explaining or has to inform where to invest. Do NOT use for pipeline forecasting or single-deal analysis; it interprets historical data only.
 compatibility: Works in Chat, Cowork, and Claude Code. Spreadsheet analysis needs code execution.
 ---
 
