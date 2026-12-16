@@ -8,7 +8,7 @@ Map task groups (from tasks.md) to builders. Source in this order and stop at th
 
 1. **Main session.** Default for sequential work, merges, and anything touching shared files. Most small builds need no other builder.
 2. **Installed working agents** in `.claude/agents/` or from plugins (code architects, code reviewers, security or SRE specialists).
-3. **`/create-agent`** when a task group needs its own context and tools no installed agent has, and the role will recur. One-off needs get an inline dispatch prompt, not a new file. New agent files load next session, so dispatch the first run with the definition inlined.
+3. **`/create-agent`** when a task group needs its own context and tools no installed agent has, and the role will recur. One-off needs get an inline dispatch prompt, not a new file. Claude Code loads new agent files within a few seconds; if one doesn't appear, inline its definition in the dispatch prompt.
 
 **Dispatch rules:**
 - Every builder prompt carries the task IDs, the relevant stories and acceptance criteria, the constitution or plan constraints, the exact file paths it owns, and what to return (diff summary, tests run, open questions).

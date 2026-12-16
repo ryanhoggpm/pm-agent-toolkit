@@ -4,7 +4,7 @@ Skills for the technical PM: the workflows generic PM packs don't cover. Each on
 
 ## The problem
 
-Every PM skill collection covers the same ground: PRDs, meeting notes, daily plans. None of them cover the work that actually distinguishes a technical PM at a B2B or infrastructure company: reviewing an OpenAPI spec against requirements, answering a customer's CVE inquiry with a defensible posture statement, writing the business case that gets a phase gate approved, auditing engineering delivery against committed scope, or pressure-testing marketing copy against a simulated buyer panel before it ships.
+Every PM skill collection covers the same ground: PRDs, meeting notes, daily plans. None of them cover the work that actually distinguishes a technical PM at a B2B or infrastructure company: reviewing an OpenAPI spec against requirements, auditing engineering delivery against committed scope, proving a knowledge agent can read its whole corpus, or pressure-testing marketing copy against a simulated buyer panel before it ships.
 
 I built these skills for my own job running a network infrastructure product line. They run my actual weeks. This repo is the generalized version.
 
@@ -51,7 +51,7 @@ Pick only the skills you want. Every skill is its own plugin in this repo's mark
 | Where you use Claude | How to install | What loads |
 |---|---|---|
 | **Claude Code** (terminal, IDE, desktop Code tab) | `/plugin marketplace add ryanhoggpm/pm-agent-toolkit`, then `/plugin install <skill>@pm-agent-toolkit` (or `pm-agent-toolkit@pm-agent-toolkit` for all) | Skills, hooks |
-| **claude.ai chat and Cowork** (web or desktop app) | **Customize > Plugins > Add > Add marketplace**, enter `ryanhoggpm/pm-agent-toolkit`, then add the plugins you want. Anything added here also syncs to Claude Code. | Chat: skills. Cowork: skills and hooks |
+| **claude.ai chat and Cowork** (web or desktop app) | **Customize > Plugins > Add > Add marketplace**, enter `ryanhoggpm/pm-agent-toolkit`, then add the plugins you want. Anything added here also syncs to Claude Code. | Chat: skills. Cowork: skills and hooks. Details in [platform-support.md](docs/platform-support.md) |
 | **One skill, no marketplace** | Download `<skill>.zip` from [Releases](https://github.com/ryanhoggpm/pm-agent-toolkit/releases), then **Customize > Skills > Add > Upload skill** | Skills |
 | **Manual copy** (Claude Code) | Copy `plugins/<skill>/skills/<skill>/` into your project's `.claude/skills/` | Skills |
 
@@ -61,7 +61,7 @@ Then set up your workspace folders per [docs/workspace-setup.md](docs/workspace-
 
 ## Tradeoffs and decisions
 
-- **Depth over coverage.** Fewer skills, each with routing-engineered descriptions, read-first tables, output templates, worked examples, and exit checklists. A 12-skill toolkit that routes correctly beats a 50-skill dump that doesn't.
+- **Depth over coverage.** Fewer skills, each with routing-engineered descriptions, read-first tables, output templates, worked examples, and exit checklists. A small toolkit that routes correctly beats a 50-skill dump that doesn't.
 - **Companion files over monoliths.** Anything you'd customize (personas, brand tokens, source paths, gate criteria) lives in `templates/` or `references/` next to the SKILL.md, never hardcoded in the workflow.
 - **The system layer ships too.** Hooks and rules are half the leverage of a skill workspace and almost nobody publishes theirs.
 
@@ -82,6 +82,8 @@ The workspace conventions here (context-first skills, slash-command workflows) w
 ## License
 
 MIT. Use it, fork it, ship it.
+
+`rag-agent-builder`'s PDF conversion uses [PyMuPDF](https://pymupdf.readthedocs.io/), which you install yourself and which is licensed AGPL-3.0 or commercial. Check that fits before you build a product on it.
 
 ---
 

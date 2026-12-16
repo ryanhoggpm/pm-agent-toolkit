@@ -138,7 +138,7 @@ def main():
                   file=sys.stderr)
         return 1
 
-    print(f"\nok  every attached file is a single chunk")
+    print("\nok  every attached file is a single chunk")
     return 0
 
 

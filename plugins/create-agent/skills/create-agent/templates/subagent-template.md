@@ -1,6 +1,7 @@
 # Claude Code Subagent Template
 
-Save as `.claude/agents/<kebab-name>.md`. The file loads at the next session start.
+Save as `.claude/agents/<kebab-name>.md`. Claude Code loads it within a few
+seconds; restart only if it does not appear.
 Every section below earns its place; delete the panel-seat section only if the user
 explicitly wants a standalone-only agent.
 
@@ -16,7 +17,8 @@ tools: Read, Grep, Glob
 # Add tools one at a time with a reason each: WebSearch/WebFetch for live research,
 # Bash only if the job genuinely runs commands, Write/Edit only if producing files IS
 # the job. Every mutating tool must be defended in the Scope section below.
-# model: sonnet   # optional; set only when the default is wrong for the job
+# model: sonnet   # optional; omit to inherit the session model
+# effort: high    # optional; omit to inherit the session effort
 ---
 
 # <Role name>

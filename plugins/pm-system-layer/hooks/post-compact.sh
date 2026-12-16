@@ -1,5 +1,6 @@
 #!/bin/bash
-# Fires after context compaction. Re-surfaces what's easy to lose.
+# Runs at SessionStart with the "compact" matcher, right after compaction, because
+# Claude never sees a PostCompact hook's output. Re-surfaces what's easy to lose.
 
 echo "=== Context compacted ==="
 echo "Some prior context was trimmed. If work feels thin:"

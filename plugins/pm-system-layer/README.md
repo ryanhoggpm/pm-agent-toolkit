@@ -5,8 +5,8 @@ Four small shell hooks that make a skill workspace self-aware. All fail silently
 | Hook | Event | What it does |
 |---|---|---|
 | `session-start.sh` | SessionStart | Prints recent skill usage and uncommitted git changes into the opening context |
-| `track-skill-usage.sh` | PostToolUse (Skill) | Appends `timestamp \| skill \| args` to `.claude/logs/skill-usage.log` |
-| `post-compact.sh` | PostCompact | After compaction, re-surfaces the last skills used and points at `/context-search` for recovery |
+| `track-skill-usage.sh` | PostToolUse (Skill) | Appends one tab-separated line (timestamp, skill, args) to `.claude/logs/skill-usage.log` |
+| `post-compact.sh` | SessionStart (compact) | After compaction, re-surfaces the last skills used and points at `/context-search` for recovery |
 | `track-visual-taste.sh` | PostToolUse (Write\|Edit) | When a visual file is touched, reminds Claude to log any design feedback from the turn to `context/design-taste.md` |
 
 Why they matter: the usage log powers the weekly review of which skills earn their keep; session-start means no session opens blind; post-compact turns compaction from silent amnesia into a recoverable event; visual-taste accumulates your design preferences instead of re-litigating them per session. More in [the-system-layer.md](../../docs/the-system-layer.md).
@@ -20,7 +20,7 @@ Why they matter: the usage log powers the weekly review of which skills earn the
 /plugin install pm-system-layer@pm-agent-toolkit
 ```
 
-In claude.ai or the desktop app, add the marketplace at **Customize > Plugins > Add > Add marketplace** and add `pm-system-layer`. Cowork runs the hooks; Chat ignores hooks.
+In claude.ai or the desktop app, add the marketplace at **Customize > Plugins > Add > Add marketplace** and add `pm-system-layer`. Cowork runs the hooks; chat ignores them outside the [unified Claude experience](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude).
 
 **By hand (Claude Code).** Copy `hooks/*.sh` into your project's `.claude/hooks/`, make them executable, then wire them in `.claude/settings.json`:
 
@@ -30,10 +30,8 @@ In claude.ai or the desktop app, add the marketplace at **Customize > Plugins > 
     "SessionStart": [
       { "matcher": "startup|resume", "hooks": [
         { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh" }
-      ] }
-    ],
-    "PostCompact": [
-      { "hooks": [
+      ] },
+      { "matcher": "compact", "hooks": [
         { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-compact.sh" }
       ] }
     ],

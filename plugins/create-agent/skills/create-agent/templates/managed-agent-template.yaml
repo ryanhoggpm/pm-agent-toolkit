@@ -1,20 +1,22 @@
 # Managed Agent configuration template (Claude API, beta)
-# Create with:   ant beta:agents create < this-file.yaml
+# Save as agents/<name>.yaml in your repo, then (ant 2.18.0 or later):
+#   ant apply --dry-run -v agents/<name>.yaml   # print the plan, change nothing
+#   ant apply agents/<name>.yaml                # apply it; commit claude-lock.json
 # Or POST the JSON equivalent to /v1/agents with the managed-agents beta header.
 # Docs: https://platform.claude.com/docs/en/managed-agents/agent-setup
 #
 # Design rules this template encodes:
 # - The system prompt carries the agent's identity and hard rules; the task arrives
 #   in user events. Don't bake a specific task into `system`.
-# - Permission policies follow least privilege: the agent toolset may run
-#   automatically, but bash and anything mutating starts as always_ask until the
+# - Permission policies follow least privilege: the server evaluates agent toolset
+#   calls (auto), the web tools are off, and bash starts as always_ask until the
 #   agent has earned autonomy on real runs. MCP toolsets default to always_ask;
 #   loosen per trusted server, never globally.
 # - Agents are versioned server-side. Update, don't recreate; supply `version` for
 #   optimistic concurrency when a human is editing.
 
-name: <Human-readable name>
-description: <One sentence: what this agent does, for your own registry.>
+name: "<Human-readable name>"
+description: "<One sentence: what this agent does, for your own registry.>"
 
 model:
   id: claude-opus-5-5       # or claude-sonnet-5-5 for high-volume, lower-stakes agents
@@ -47,7 +49,11 @@ tools:
     configs:
       - name: bash
         permission_policy:
-          type: always_ask        # promote to always_allow only after supervised runs
+          type: always_ask        # loosen to auto only after supervised runs
+      - name: web_search          # enable only if the job needs the web, and list
+        enabled: false            # the sites in allowed_domains when you know them
+      - name: web_fetch
+        enabled: false
   # For each MCP server, add a toolset entry; they default to always_ask, which is
   # the right default for servers you don't control:
   # - type: mcp_toolset
@@ -62,6 +68,15 @@ skills: []
   # Attach domain skills rather than inflating the system prompt; skills load with
   # progressive disclosure and keep the prompt focused on identity and rules.
 
-# multiagent:      # only on a coordinator; lists the agents it may delegate to.
-#   agents:
-#     - id: agent_...
+# multiagent:      # only on a coordinator; a listed agent can't have its own multiagent.
+#   type: multiagent_20261001
+#   subagents:
+#     type: enabled
+#     predefined_agents:
+#       - type: self           # copies of this agent
+#       - type: agent          # a narrower or cheaper worker, by ID
+#         id: agent_...
+#     inline_agents:
+#       type: disabled         # only the agents listed above
+#   workflows:
+#     type: disabled           # enable for many-part work; runs add token cost

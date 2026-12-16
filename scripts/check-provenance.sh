@@ -16,12 +16,17 @@ BLOCKLIST=(
   prd-review-panel prioritize prototype prototype-feedback ralph-wiggum
   retention-analysis slack-message status-update strategy-sprint user-interview
   user-research-synthesis weekly-plan weekly-review write-prod-strategy
+  # skills added in later releases of the same package
+  design-gym design-sense-review evals feedback-loop harness-assistant
+  idea-validator incident-to-rule plugin-build plugin-grow plugin-idea
+  plugin-launch prompt-engineer
   # sub-agents
   customer-voice designer-reviewer engineer-reviewer executive-reviewer
   legal-advisor skeptic uxr-analyst
   # templates
   prd-template roadmap-template interview_template launch-checklist-template
-  retrospective-template okr-template
+  retrospective-template okr-template claude-design-prompts cursor-layer-audit
+  design-sense model-pm routines-pack
 )
 
 fail=0

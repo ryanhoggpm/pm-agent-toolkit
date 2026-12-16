@@ -50,9 +50,9 @@ Claude Code subagent (default for personal/workspace use) → fill
 `templates/subagent-template.md`, save to `.claude/agents/<name>.md`. Managed Agent
 (server-side, long-running, or part of a coordinator roster) → fill
 `templates/managed-agent-template.yaml` and hand the user the create command. Same
-design core either way; the reference's deployment table covers the differences. Note
-that subagent files load at next session start; offer an immediate first run with the
-definition inlined into the dispatch prompt.
+design core either way; the reference's deployment table covers the differences. Claude
+Code loads a new subagent file within a few seconds, so offer the first run right away.
+If the agent doesn't appear, restart, or inline the definition into the dispatch prompt.
 
 ### Step 4: Smoke test the routing
 Write 3 prompts that should route to this agent and 2 that shouldn't. Check all 5

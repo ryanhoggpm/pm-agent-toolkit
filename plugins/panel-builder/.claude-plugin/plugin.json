@@ -1,7 +1,7 @@
 {
   "name": "panel-builder",
-  "description": "Assembles and runs on-demand expert panels, a composition layer over whatever agent libraries you have installed. Charters a team through a guided intake (job to be done, roster, interaction mode, success criteria), generates persona members where no library agent fits, and executes sessions in...",
-  "version": "0.3.0",
+  "description": "Assemble and run on-demand expert panels over the agent libraries you have installed: charter a team once through a guided intake, fill gaps with personas, and run it in one of five modes, from specialist consults to a board session.",
+  "version": "0.3.1",
   "author": {
     "name": "Ryan Hogg",
     "url": "https://github.com/ryanhoggpm"

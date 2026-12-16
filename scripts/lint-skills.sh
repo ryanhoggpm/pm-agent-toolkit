@@ -87,7 +87,10 @@ done < <(find plugins -path "*/skills/*/SKILL.md")
 if grep -rnE '\.\./\.\./' plugins/*/skills; then
   echo "LINT: cross-skill relative paths found (lines above); each skill zips on its own"; fail=1
 fi
-if grep -rn $'\u2014' plugins rules docs README.md 2>/dev/null; then
+if grep -nE '"description": ".*\.\.\."' .claude-plugin/marketplace.json plugins/*/.claude-plugin/plugin.json; then
+  echo "LINT: truncated plugin description (lines above)"; fail=1
+fi
+if grep -rn $'\u2014' plugins rules docs README.md CHANGELOG.md 2>/dev/null; then
   echo "LINT: em dashes found (lines above)"; fail=1
 fi
 

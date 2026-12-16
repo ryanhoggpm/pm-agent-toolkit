@@ -109,6 +109,9 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/scan.py --patterns voice-patterns.yaml     -
 Both gate the upload. Nothing stages until both come back clean or every match has been read
 and recorded as a known false positive.
 
+A file the scanner can't read as text (a PDF, a Word document) is listed as `NOT SCANNED` and
+fails the gate. Convert it and scan the text, or accept it by name with `--exclude`.
+
 **A match is a reading list, not a verdict.** A pattern written to catch a claim also matches
 the document that denies it. Read every hit.
 

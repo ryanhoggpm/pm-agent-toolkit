@@ -17,7 +17,10 @@ been read and recorded as a known false positive.
   python3 scan.py --patterns voice-patterns.yaml --path staging/2026-01-01/files
   python3 scan.py --patterns redaction-patterns.yaml --path corpus/ --quiet
 
-Exit status is 1 if any pattern matched, so it can gate a build.
+Exit status is 1 if any pattern matched or any file could not be read as text,
+so it can gate a build. Every file under --path is either scanned or listed as
+NOT SCANNED: a Word document or a PDF is not clean just because this script
+can't see inside it. Convert it to text, or pass --exclude to accept it.
 
 A match is a reading list, not a verdict. A pattern written to catch a claim
 also matches the document that denies it. Read every hit before acting.
@@ -29,11 +32,39 @@ import sys
 
 import yaml
 
-TEXT_SUFFIXES = {".md", ".txt", ".html", ".htm", ".csv", ".json", ".yaml", ".yml"}
+SKIP_DIRS = {".git", "__pycache__"}
+
+
+def read_text(path):
+    """The file's text, or None when it can't be read as text.
+
+    Decided by content, not by suffix. A suffix list is how a credential in a
+    .log or a .docx gets reported as clean: the file is never opened, and
+    nothing says so.
+    """
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return data.decode("utf-16")
+        except UnicodeDecodeError:
+            return None
+    if data.startswith(b"%PDF-") or b"\x00" in data:
+        return None
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        # Legacy single-byte text decodes as latin-1, and ASCII patterns still
+        # match in it. Control characters mean it was never text.
+        if any(b < 32 and b not in b"\t\n\f\r" for b in data):
+            return None
+        return data.decode("latin-1")
 
 
 def files_under(path, exclude=()):
-    """Text files under `path`, minus anything matching an exclude regex.
+    """Files under `path`, minus anything matching an exclude regex.
 
     A pattern file lists the very strings it is hunting for, so scanning it
     reports itself and buries the real hits. Exclude it rather than weakening
@@ -42,9 +73,7 @@ def files_under(path, exclude=()):
     p = pathlib.Path(path)
     found = [p] if p.is_file() else sorted(
         f for f in p.rglob("*")
-        if f.is_file() and f.suffix.lower() in TEXT_SUFFIXES)
-    if not exclude:
-        return found
+        if f.is_file() and not SKIP_DIRS & set(f.relative_to(p).parts))
     rx = [re.compile(e) for e in exclude]
     return [f for f in found if not any(r.search(str(f)) for r in rx)]
 
@@ -69,10 +98,18 @@ def main():
 
     targets = files_under(args.path, args.exclude)
     if not targets:
-        print(f"no text files under {args.path}", file=sys.stderr)
+        print(f"no files under {args.path}", file=sys.stderr)
         return 2
 
-    print(f"{spec.get('name', args.patterns)}   {len(targets)} file(s) under {args.path}\n")
+    texts, unscanned = [], []
+    for f in targets:
+        text = read_text(f)
+        if text is None:
+            unscanned.append(f)
+        else:
+            texts.append((f, text))
+
+    print(f"{spec.get('name', args.patterns)}   {len(texts)} file(s) under {args.path}\n")
     failed = 0
     for entry in patterns:
         name = entry["name"]
@@ -84,11 +121,7 @@ def main():
             continue
 
         hits = []
-        for f in targets:
-            try:
-                text = f.read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                continue
+        for f, text in texts:
             for i, line in enumerate(text.split("\n"), 1):
                 if rx.search(line):
                     hits.append((f, i, line.strip()[:150]))
@@ -106,13 +139,22 @@ def main():
         elif not args.quiet:
             print(f"ok    {name}")
 
+    if unscanned:
+        print(f"\nNOT SCANNED  {len(unscanned)} file(s) this script can't read as text")
+        for f in unscanned:
+            print(f"      {f}")
+        print("      Convert each one to text and scan that, or accept it with --exclude.")
+
     print()
-    if failed:
-        print(f"{failed} pattern(s) matched. Read every hit before staging.")
+    if failed or unscanned:
+        if failed:
+            print(f"{failed} pattern(s) matched. Read every hit before staging.")
+        if unscanned:
+            print(f"{len(unscanned)} file(s) not scanned. This is not a clean result.")
         if spec.get("footer"):
             print("\n" + spec["footer"])
         return 1
-    print(f"clean across {len(targets)} file(s).")
+    print(f"clean across {len(texts)} file(s).")
     if spec.get("footer"):
         print("\n" + spec["footer"])
     return 0

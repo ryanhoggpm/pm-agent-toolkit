@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+## 0.3.1 (2026-12-16)
+
+### Security
+
+- `rag-agent-builder`: `scan.py` no longer reports "clean" over files it never opened. It used to skip anything outside a short list of extensions, so a credential in a `.log` or `.docx` passed. It now reads every file by content, and any file it can't read as text is listed as `NOT SCANNED` and fails the gate. **If a scan that passed before now fails, read the listed files**, then convert them or pass `--exclude`.
+- `pm-system-layer`: skill arguments are flattened to one line before they're logged, so their text can't add lines to the context later sessions start with.
+
+### Fixed
+
+- `pm-system-layer`: the after-compaction reminder now reaches Claude. It ran on `PostCompact`, whose output Claude never sees, and now runs on `SessionStart` with the `compact` matcher. If you wired the hooks by hand, copy the new block from the plugin's README.
+- `rag-agent-builder`: requires `pymupdf>=1.24.3`, the first release that provides the module name the converter imports.
+- `create-agent`, `panel-builder`, `pm-build`: new subagent files load within a few seconds, not at the next session.
+- `create-agent`: the Managed Agents template is valid YAML as shipped; an unquoted placeholder broke it.
+- Full marketplace descriptions for `create-agent` and `panel-builder`, which were cut off.
+
+### Changed
+
+- `create-agent`: the Managed Agents template uses `ant apply`, turns the web tools off by default, and shows the current `multiagent` shape. Model guidance now matches the template: start on the current Opus with `effort` set, then step down when the quality bar still holds.
+- `sales-analyst`: market events reviewed through December 2026 (tariff changes, memory shortage, Cyber Resilience Act, CMMC Phase 2 suspension).
+- Docs: the README describes only skills that ship, and notes PyMuPDF's AGPL or commercial license. Platform support rechecked.
+
 ## 0.3.0 (2026-12-07)
 
 ### Added

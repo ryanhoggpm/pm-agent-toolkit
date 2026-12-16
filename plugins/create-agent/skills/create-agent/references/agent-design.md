@@ -45,8 +45,10 @@ the definition makes the agent single-use and stale.
 Start from `Read, Grep, Glob` and add each tool with a written reason. Mutating tools
 (Write, Edit, Bash, anything with side effects) get added only when producing that
 change IS the job, and the Scope section must say exactly what may change. On Managed
-Agents this becomes permission policy: `always_allow` for the read toolset, `always_ask`
-on bash and on MCP toolsets until the agent has earned autonomy on supervised runs.
+Agents this becomes permission policy: `auto` for the agent toolset (the server runs,
+denies, or pauses each call), web tools off unless the job needs them, and `always_ask` on
+bash and on MCP toolsets until the agent has earned autonomy on supervised runs. `auto` is
+not a human checkpoint; where a person must review a call, use `always_ask`.
 Autonomy expands in proportion to demonstrated reliability, not at design time. Never
 give an agent credentials it can read as files; on Managed Agents, keep secrets in
 vaults or behind authenticated proxies, out of the sandbox.
@@ -68,10 +70,12 @@ rubric catches what the author-context can't see.
 
 ## Decision 7: Model and effort
 
-Default to the mid-tier model at high effort; step up to the top model only when a
-supervised run shows quality gaps, and step down to the fast tier for high-volume
-mechanical work. Record why in the definition when you deviate from the default;
-"opus because it felt fancier" doesn't survive a cost review.
+For a Claude Code subagent, leave `model` and `effort` unset so it inherits the session's.
+For a Managed Agent, start on the current Opus and set `effort` explicitly, since defaults
+differ by model. Once a supervised run meets the quality bar, try lower effort, then a
+smaller model for high-volume or mechanical work, and keep the change only if the bar
+still holds. Record why in the definition when you deviate; "it felt fast enough" doesn't
+survive a bad output.
 
 ## Decision 8: The panel seat (dual-use)
 
@@ -96,7 +100,7 @@ build agents when the member should verify claims against real files before opin
 | | Claude Code subagent | Managed Agent |
 |---|---|---|
 | Definition | `.claude/agents/<name>.md`, YAML frontmatter + markdown body | Versioned API resource (`/v1/agents`), YAML/JSON config |
-| Loads | Next session start (or inline the definition in a dispatch prompt to use it immediately) | Immediately on create; referenced by ID |
+| Loads | Within a few seconds of saving; restart if it does not appear | Immediately on create; referenced by ID |
 | Tools | Frontmatter `tools` allowlist | Toolsets + per-tool permission policies |
 | Orchestration | Dispatched by the main session or a skill like `/panel-builder` | `multiagent` coordinator with a pinned agent roster; persistent context-isolated threads |
 | Update | Edit the file | Versioned update API; coordinators pin roster versions and must be updated to pick up new ones |

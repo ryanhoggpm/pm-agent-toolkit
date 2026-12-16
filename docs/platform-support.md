@@ -1,11 +1,11 @@
 # Platform support
 
-The same plugin installs everywhere you use Claude, but each surface loads a different part of it. Skills travel everywhere. Hooks and agents need Cowork or Claude Code. Rules, CLAUDE.md, and the auto-memory folder are Claude Code features.
+The same plugin installs everywhere you use Claude, but each surface loads a different part of it. Skills travel everywhere. Hooks need Cowork, Claude Code, or a chat in the unified Claude experience. Rules, CLAUDE.md, and the auto-memory folder are Claude Code features.
 
 | Piece of this toolkit | claude.ai chat (web, desktop, mobile) | Cowork (desktop app) | Claude Code (terminal, IDE, desktop Code tab) |
 |---|---|---|---|
 | Skills | Loads. Scripts run in the code-execution sandbox | Loads | Loads |
-| Hooks (`pm-system-layer`) | Ignored | Loads | Loads |
+| Hooks (`pm-system-layer`) | Ignored, except in the [unified Claude experience](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude) | Loads | Loads |
 | Subagents a skill creates (`create-agent`, `panel-builder`) | Not available | Loads | Loads |
 | Rules (`rules/`, copied to `.claude/rules/`) | Not read. Paste into project instructions | Not documented. Use project instructions | Loads |
 | `CLAUDE.md` | Not read. Use personal preferences or project instructions | Not documented. Use project instructions | Loads |
@@ -28,7 +28,8 @@ Each skill's frontmatter has a `compatibility` line naming where it works and wh
 | `create-agent`, `panel-builder` | Write and dispatch subagents, so Claude Code or Cowork |
 | `delegate-to-ollama` | Needs network access to an Ollama host; not chat |
 | `delivery-review`, `bolt-dev` | Need a local git repo |
+| `guest-board` | Needs Python 3 and a local clone of the transcript repo |
 | `pm-build` | Full flow in Claude Code; Cowork handles non-code builds |
 | `rag-agent-builder` | Python scripts; chat needs code execution enabled |
 
-Sources: [Plugin feature support across platforms](https://claude.com/docs/plugins/platform-support), [Plugins](https://claude.com/docs/plugins/overview), [Cowork projects](https://claude.com/docs/cowork/guide/projects), [Create custom skills](https://claude.com/docs/skills/how-to). Checked 2026-10-09; Anthropic updates these surfaces often.
+Sources: [Plugin feature support across platforms](https://claude.com/docs/plugins/platform-support), [Plugins](https://claude.com/docs/plugins/overview), [Cowork projects](https://claude.com/docs/cowork/guide/projects), [Create custom skills](https://claude.com/docs/skills/how-to). Checked 2026-12-16; Anthropic updates these surfaces often.

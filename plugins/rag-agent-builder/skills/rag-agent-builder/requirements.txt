@@ -1,2 +1,5 @@
 PyYAML>=6.0
-pymupdf>=1.24
+# PDF conversion only. 1.24.3 is the first release that installs the `pymupdf`
+# module name. PyMuPDF is licensed AGPL-3.0 or commercial, not MIT; it is
+# installed by you, never bundled here.
+pymupdf>=1.24.3
