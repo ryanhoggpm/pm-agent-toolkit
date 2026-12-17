@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.0 (2026-12-16)
+
 ### Added
 
 - `pm-build` checks feasibility after the spec is approved and before planning. It looks at the real APIs, versions, and permissions, read-only, and a requirement that can't be met goes back to you.
