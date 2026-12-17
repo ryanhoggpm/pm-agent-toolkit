@@ -9,10 +9,12 @@
 |---|---|
 | PRD or brief | [path or "Brief, below"] |
 | Spec | [outputs/builds/[slug]/spec.md or ~/src/[slug]/specs/NNN-feature/spec.md] |
+| Feasibility | [path] · [feasible, feasible with constraints, not feasible] |
 | Plan / tasks | [paths] |
 | Deliverable | [repo, skill folder, or output path] |
+| As-built | [path, written before Gate 4] |
 | Review panel | outputs/panels/build-[slug]/charter.md |
-| Spec-kit version | [specify --version, code builds only] |
+| Spec-kit | [specify --version, extensions added; code builds only] |
 | Release path | [/repo-release kit, the repo's own process, or none and why; code builds only] |
 
 ## Brief (agent-asset and doc builds only)
@@ -25,24 +27,30 @@
 
 ## Gate Log
 
-| Gate | Date | Decision | Notes |
-|---|---|---|---|
-| G1 Why | | | |
-| G2 Spec | | | |
-| G3 Plan + team | | | |
-| G4 Ship | | | |
+| Gate | Date | Decision | Commit | Notes |
+|---|---|---|---|---|
+| G1 Why | | | | |
+| G2 Spec | | | | |
+| G3 Plan + team | | | | |
+| G4 Ship | | | | |
 
 ## Team
 
-| Role | Agent or skill | Owns (tasks / files) |
-|---|---|---|
-| Main session | | |
+| Role | Agent or skill | Model | Owns (tasks / files) |
+|---|---|---|---|
+| Main session | | | |
+| Verifier (not a builder) | | | Gate 4 evidence |
 
 **Review panel:** [members, one line each]
 
 ## Spec Changes
 
 | Date | Change | Source (task, panel, owner) | Story affected |
+|---|---|---|---|
+
+## Deviations from the Plan
+
+| Date | Planned | Did instead | Why |
 |---|---|---|---|
 
 ## Open Items

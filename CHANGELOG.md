@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- `pm-build` checks feasibility after the spec is approved and before planning. It looks at the real APIs, versions, and permissions, read-only, and a requirement that can't be met goes back to you.
+- `pm-build` closes every build with an as-built record: what shipped, where it departed from the plan and why, and how to roll it back. The next build starts from it.
+- `pm-build` uses more of spec-kit 1.5: idea assessment before Gate 1, a requirements checklist you tick before implementation, extension hooks, and a repair path for bugs that skips the full build.
+- `examples/pm-build/`: one complete `pm-build` run with every gate record, the code it built, and a mock unit to run it against.
+
+### Changed
+
+- `pm-build`: each P1 story needs a worked example you confirmed, so tests don't repeat the code's misunderstanding. Verification is done by someone other than the builder, and the roster records which model does what.
+- `pm-build` asks spec-kit's clarify questions one at a time before the review panel sees the spec, and commits what you approved at each gate, with the commit recorded in the gate log.
+
 ## 0.4.2 (2026-12-16)
 
 ### Security

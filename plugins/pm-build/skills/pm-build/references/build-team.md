@@ -12,9 +12,10 @@ Map task groups (from tasks.md) to builders. Source in this order and stop at th
 
 **Dispatch rules:**
 - Every builder prompt carries the task IDs, the relevant stories and acceptance criteria, the constitution or plan constraints, the exact file paths it owns, and what to return (diff summary, tests run, open questions).
-- Parallel code builders work in separate git worktrees; only `[P]` tasks with disjoint files run in parallel. The main session merges and runs the full test suite after each merge.
+- Parallel code builders work in separate git worktrees (see `spec-kit.md` for the variable each one needs); only `[P]` tasks with disjoint files run in parallel. The main session merges and runs the full test suite after each merge.
 - Cap parallel builders at 3 unless the user raises it.
 - A builder that hits a spec gap stops and returns the gap. It does not decide requirements.
+- Match the model to the work. Implementation and review get the most capable model available; mechanical edits, searches, and formatting can use a cheaper one. Record the choice in the roster.
 
 ## Review panel
 

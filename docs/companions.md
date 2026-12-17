@@ -32,7 +32,7 @@ When no library covers a seat, `create-agent` builds the missing specialist to a
 
 | Tool | Used by |
 |---|---|
-| [spec-kit](https://github.com/github/spec-kit) (`uv tool install specify-cli`) | `pm-build` code builds: specify, plan, tasks, implement, converge |
+| [spec-kit](https://github.com/github/spec-kit) (`uv tool install specify-cli`) | `pm-build` code builds: specify, clarify, plan, checklist, tasks, analyze, implement, converge, plus its `assess`, `bug`, `git`, and `github` extensions when a build needs them |
 | [GitHub CLI](https://cli.github.com) (`gh`) | `repo-release`, and opening PRs from `pm-build` |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | The secret scan `pm-build` and `repo-release` run before a push. `secrets-guard` covers the conversation, not your commits |
 

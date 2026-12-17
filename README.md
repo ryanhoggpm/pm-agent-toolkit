@@ -27,7 +27,7 @@ I built these skills for my own job running a network infrastructure product lin
 | `hiring-manager` | Full-cycle hiring: JDs, screens, interview kits, decisions |
 | `html-render` | Renders finished content as self-contained branded HTML |
 | `panel-builder` | Composable expert panels: charter a team once, run it forever |
-| `pm-build` | Gated build orchestrator: why, spec, team, build, converge, with a decision at each gate and a release path for code |
+| `pm-build` | Spec-driven builds on GitHub's spec-kit, for code and for everything else: why, spec, feasibility, team, build, converge, as-built, with your decision at each gate ([full example run](examples/pm-build/)) |
 | `rag-agent-builder` | Knowledge agents that can actually read their corpus: split, scan, verify reach, eval |
 | `repo-release` | Versioning hygiene for your git repos: audit stale tags, apply a release kit, cut releases |
 | `sales-analyst` | Multi-year sales data analysis with portfolio recommendations |
