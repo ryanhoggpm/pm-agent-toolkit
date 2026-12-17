@@ -25,7 +25,7 @@ SECRETS_GUARD_NAMES adds file names, comma-separated: "prod.env,credentials.json
 
 After a load, the rest of the command must not print what was loaded: no env
 dump, no echo of a variable the command didn't set itself, no inline program that
-prints the environment. --env-file is fine for a program, not for an inline one.
+prints the environment. An echo into a file, a login, sudo -S or ssh is fine. --env-file is fine for a program, not for an inline one.
 
 It's a guardrail against accidents, not a wall. A script that opens the file, a
 copy made earlier under another name, or a grep over a whole directory gets past
@@ -91,6 +91,13 @@ SHELL_VARS = {"HOME", "PWD", "OLDPWD", "USER", "LOGNAME", "HOSTNAME", "SHELL", "
 TAKES_STDIN_SECRET = re.compile(
     r"^(?:(?:docker|podman|nerdctl|helm(?:\s+registry)?|oras|crane\s+auth)\s+login\b[^#]*\s--password-stdin"
     r"|(?:gh|glab)\s+auth\s+login\b[^#]*\s--(?:with-token|stdin)|gh\s+secret\s+set\s+\w+)(?=\s|$)")
+STDIN_PREFIX = re.compile(r"^(?:(?:timeout(?:\s+-\S+)*\s+[\d.]+[smhd]?|nice|stdbuf(?:\s+-\S+)+|sshpass\s+-e)\s+)+")
+SHELL = re.compile(r"(?:ba|z|da|k)?sh")
+# Print their stdin whatever the arguments, and only when they get no file.
+STDIN_PRINTERS = re.compile(r"tee|tr|sed|g?awk|jq|[ef]?grep|base64|xxd|od|hexdump|cut|rev|xargs|echo|printf")
+FILE_PRINTERS = re.compile(r"cat|tac|nl|head|tail|less|more|sort|uniq|fold|strings")
+READS_FILE = re.compile(rf"^(?:sudo\s+)?(?:{STDIN_PRINTERS.pattern}|{FILE_PRINTERS.pattern})\s")
+PRINT_WORD = re.compile(r"\b(?:print|printf|echo|puts|say|write|console\.\w+|cat)\b")
 TEXT = r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|[^\s\"'\\])*"
 ASSIGN = re.compile(rf"^(?:[({{]\s*|do\s+)*(?:(?:export|local|readonly)\s+)?(\w+)=({TEXT}|.*)$", re.S)
 FOR = re.compile(r"^(?:[({]\s*|do\s+)*for\s+(\w+)\s+in\b(.*)$", re.S)
@@ -347,6 +354,130 @@ def expands_loaded(raw, own):
     return False
 
 
+def outside_quotes(raw):
+    """raw with quotes removed, quoted operators masked and comments dropped. "" if quoting is unclear."""
+    out, i = [], 0
+    while i < len(raw):
+        m = re.compile(r"""'([^']*)'|"((?:\\.|[^"\\])*)"|\\(.)""", re.S).match(raw, i)
+        if m:
+            out.append(re.sub(r"[<>|&;#\s]", "_", next(g for g in m.groups() if g is not None)))
+            i = m.end()
+        elif raw[i] in "'\"":
+            return ""
+        elif raw[i] == "#" and (not i or raw[i - 1].isspace()):
+            i = raw.find("\n", i) if "\n" in raw[i:] else len(raw)
+        else:
+            out.append(raw[i])
+            i += 1
+    return "".join(out)
+
+
+def writes_to(raw):
+    """The files stdout goes to, when it goes only to files. Otherwise an empty list."""
+    bare = outside_quotes(raw)
+    if re.search(r"(?<!2)>&\s*\d", bare):
+        return []
+    paths = re.findall(r"(?:(?<![<>&\d])|(?<=&)|(?<=\b1))>{1,2}\|?\s*([^\s<>&|;()]+)", bare)
+    return [] if any(re.match(r"/(?:dev/(?!null$)|proc/)", p) for p in paths) else paths
+
+
+def repeats_stdin(words):
+    """True when a command would print what it reads from stdin, or run it."""
+    while words and (re.fullmatch(r"\w+=.*", words[0]) or words[0] in ("command", "exec", "nohup")):
+        words = words[1:]
+    if not words:
+        return True
+    name = words[0].rsplit("/", 1)[-1]
+    if name == "sudo":  # its options can take values, so look at every word
+        return any(STDIN_PRINTERS.fullmatch(w) or FILE_PRINTERS.fullmatch(w) for w in words[1:])
+    if STDIN_PRINTERS.fullmatch(name):
+        return True
+    files = [w for w in words[1:] if not re.match(r"-.|\d+$|\d?[<>]", w)]
+    return bool(FILE_PRINTERS.fullmatch(name)) and (not files or "-" in files)
+
+
+def takes_stdin_quietly(raw):
+    """True for a command known to consume a secret on stdin: a login, sudo -S, or ssh running one."""
+    text = STDIN_PREFIX.sub("", LEAD.sub("", raw.strip()))
+    if TAKES_STDIN_SECRET.match(unquote(text)):
+        return True
+    try:
+        words = shlex.split(text, comments=True)
+    except ValueError:
+        return False
+    if words[:1] == ["sudo"]:
+        options = re.match(r"(?:-\S+\s+)*", " ".join(words[1:]) + " ").group(0).split()
+        if not any(re.fullmatch(r"-[a-zA-Z]*S[a-zA-Z]*|--stdin", o) for o in options):
+            return False
+        rest = words[1 + len(options):]
+        return not rest or bool(SHELL.fullmatch(rest[0].rsplit("/", 1)[-1])) or not repeats_stdin(rest)
+    if words[:1] != ["ssh"]:
+        return False
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        i += 2 if re.fullmatch(r"-[a-zA-Z]*[bcDEFIiJLlmOopQRSWw]", words[i]) else 1
+    # What the remote shell runs first is what reads stdin.
+    remote = re.sub(r"^\s*(?:(?:cd\s+[^\s;&|]+|set\s+-\w+|umask\s+\d+)\s*(?:&&|;|\n)\s*)+", "", " ".join(words[i + 1:]))
+    first = split_shell(remote)
+    if not remote.strip() or not first:
+        return False
+    if READ.match(first[0][0].strip()):
+        return not re.search(r"\b(?:echo|cat)\b[^;|\n]*\$", remote)
+    if re.match(r"\s*(?:sudo|docker|podman)\b", remote):
+        return takes_stdin_quietly(first[0][0])
+    if writes_to(first[0][0]):
+        return True
+    try:
+        head = shlex.split(first[0][0])
+    except ValueError:
+        return False
+    return bool(head) and not SHELL.fullmatch(head[0].rsplit("/", 1)[-1]) and not repeats_stdin(head)
+
+
+def output_is_kept(segments, n):
+    """True when what segment n prints goes to a file or a quiet reader, not the conversation."""
+    raw, _, _, sep = segments[n]
+    if sep == "|":
+        return takes_stdin_quietly(segments[n + 1][0])
+    if writes_to(raw):
+        return True
+    level = 0  # inside { ...; } the closing brace decides
+    for j in range(n + 1, len(segments)):
+        text = segments[j][0]
+        if text.startswith("}"):
+            if level == 0:
+                return bool(writes_to(text)) or (segments[j][3] == "|" and takes_stdin_quietly(segments[j + 1][0]))
+            level -= 1
+        elif re.match(r"(?:(?:then|do|else)\s+)?\{\s", text):
+            level += 1
+    return False
+
+
+def heredoc_prints(command):
+    """A heredoc or here-string that prints a loaded value, else None."""
+    for m in re.finditer(r"([^\n;&|]*)<<-?\s*(\w+)([^\n]*)\n(.*?\n)??[ \t]*\2(?=\s|\)|$)", command, re.S):
+        body = m.group(4) or ""
+        if not expands_loaded(body, ()):
+            continue
+        reader = re.split(r"\$\(|\)|`", m.group(1))[-1]
+        rest, _, piped = m.group(3).partition("|")
+        if writes_to(reader + rest) or takes_stdin_quietly(reader) or (piped and takes_stdin_quietly(piped)):
+            continue
+        try:
+            words = shlex.split(STDIN_PREFIX.sub("", LEAD.sub("", reader.strip())))
+        except ValueError:
+            return m.group(0)
+        # A program reads the text as code or data, so look for a line that prints the value.
+        if repeats_stdin(words) or words[0] == "read" \
+                or any(PRINT_WORD.search(line) and expands_loaded(line, ()) for line in body.splitlines()):
+            return m.group(0)
+    for m in re.finditer(r"([^\n;&|]*)<<<([^;&|\n]*)", command):
+        if expands_loaded(drop_single_quoted(m.group(2)), ()) and not takes_stdin_quietly(m.group(1)) \
+                and not (writes_to(m.group(0).replace("<<<", " ")) and not re.search(r"\bread\b", m.group(1))):
+            return m.group(0)
+    return None
+
+
 def prints_after_load(command, segments):
     """The part of a command that prints what an earlier part loaded, else None."""
     first = next(i for i, (_, text, _, _) in enumerate(segments) if LOADS.match(text) and names_secret(text))
@@ -356,23 +487,22 @@ def prints_after_load(command, segments):
     m = PROC_ENVIRON.search(flat) or PRINTS_ENVIRON.search(flat)
     if m:
         return m.group(0)
-    for m in re.finditer(r"([^\n;&|]*)<<-?\s*(\w+)([^\n]*)\n(.*?\n)??[ \t]*\2(?=\s|\)|$)", command, re.S):
-        if ">" not in m.group(1) + m.group(3) and expands_loaded(m.group(4) or "", ()):
-            return m.group(0)
-    for m in re.finditer(r"<<<([^;&|\n]*)", command):
-        if expands_loaded(drop_single_quoted(m.group(1)), ()):
-            return m.group(0)
+    here = heredoc_prints(command)
+    if here:
+        return here
+    written = set()  # files that now hold a loaded value
     own = set()  # variables set since the load, from something other than a loaded value
     echoing = set()  # depths where an echo is still collecting its arguments
     for n, (raw, text, depth, sep) in enumerate(segments[first + 1:], first + 1):
-        if DUMP.match(text):
+        if DUMP.match(text) or (READS_FILE.match(text) and written & set(text.split())):
             return raw
         echo = bool(ECHO.match(text)) or depth in echoing
         # Inside $( ) an echo is captured, so it prints only if an outer echo does.
         if echo and (depth == 0 or any(d < depth for d in echoing)) \
-                and expands_loaded(drop_single_quoted(raw), own) \
-                and not (sep == "|" and TAKES_STDIN_SECRET.match(segments[n + 1][1])):
-            return raw
+                and expands_loaded(drop_single_quoted(raw), own):
+            if not output_is_kept(segments, n):
+                return raw
+            written.update(writes_to(raw))
         (echoing.add if echo and sep in ("$(", "`") else echoing.discard)(depth)
         track_variables(segments, n, own)
     return None
