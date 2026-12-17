@@ -100,11 +100,12 @@ FILE_PRINTERS = re.compile(r"cat|tac|nl|head|tail|less|more|sort|uniq|fold|strin
 READS_FILE = re.compile(rf"^(?:sudo\s+(?:-\S+\s+)*)?(?:(?:{STDIN_PRINTERS.pattern}|{FILE_PRINTERS.pattern})\s|done\b|<)")
 # General-purpose interpreters: a value in their heredoc can be printed in too many ways to spot.
 INTERPRETER = re.compile(r"(?:ba|z|da|k)?sh|python[\d.]*|node|bun|deno|ruby|perl|php|lua")
-SUDO_VALUE = re.compile(r"-[a-zA-Z]*[CDghpRrTtUu]|--(?:user|group|prompt|host|chdir|chroot|role|type|close-from|command-timeout)")
-# The command reaches /dev or /proc by a route the redirect check can't see.
+# A short option that takes the next word. In -uroot the value is already attached.
+SUDO_VALUE = re.compile(r"-[ABbEeHiKklNnPSsVv]*[CDghpRrTtUu]|--(?:user|group|prompt|host|chdir|chroot|role|type|close-from|command-timeout)")
 TO_FILE = re.compile(r"(?<!<)(?:&|\b\d)?>{1,2}\|?\s*[^\s<>&|;()]+")
 LITERAL_PATH = re.compile(r"^(?:export\s+)?(\w+)=([\"']?)[~.]?/[\w./~ -]*\2$")
-DEVICE_ALIAS = re.compile(r"(?:=|\bcd\s+|\bpushd\s+|\bln\s[^;&|\n]*)/+(?:[^\s;&|]*/)?(?:dev(?!/null\b)|proc)(?:/|\b)")
+# Any device but /dev/null. Next to a loaded value, a write may really go to the terminal.
+DEVICE = re.compile(r"/dev\b(?!/null\b)|/proc\b|\b(?:cd|pushd)\s+(?:dev|proc)\b")
 PRINT_WORD = re.compile(r"\b(?:print|printf|echo|puts|say|write|console\.\w+|cat)\b")
 TEXT = r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|[^\s\"'\\])*"
 ASSIGN = re.compile(rf"^(?:[({{]\s*|do\s+)*(?:(?:export|local|readonly)\s+)?(\w+)=({TEXT}|.*)$", re.S)
@@ -421,7 +422,7 @@ def takes_stdin_quietly(raw):
     if words[:1] == ["sudo"]:
         i, reads = 1, False
         while i < len(words) and words[i].startswith("-"):
-            reads = reads or bool(re.fullmatch(r"-[a-zA-Z]*S[a-zA-Z]*|--stdin", words[i]))
+            reads = reads or bool(re.fullmatch(r"-[ABbEeHiKklNnPsVv]*S[a-zA-Z]*|--stdin", words[i]))
             i += 2 if SUDO_VALUE.fullmatch(words[i]) else 1
         if not reads:
             return False
@@ -523,7 +524,7 @@ def prints_after_load(command, segments):
         track_variables(segments, n, before)
     written = set()  # files that now hold a loaded value
     here = heredoc_prints(command, before, written)
-    if here or (written and DEVICE_ALIAS.search(flat)):
+    if here or (written and DEVICE.search(flat)):
         return here or "a loaded value written to a device"
     own = set()  # variables set since the load, from something other than a loaded value
     echoing = set()  # depths where an echo is still collecting its arguments
@@ -535,7 +536,7 @@ def prints_after_load(command, segments):
         if echo and (depth == 0 or any(d < depth for d in echoing)) \
                 and expands_loaded(drop_single_quoted(raw), own):
             files = output_is_kept(segments, n)
-            if files is None or (files and DEVICE_ALIAS.search(flat)):
+            if files is None or DEVICE.search(flat):
                 return raw
             written.update(files)
         (echoing.add if echo and sep in ("$(", "`") else echoing.discard)(depth)

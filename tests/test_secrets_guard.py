@@ -105,6 +105,9 @@ DENY = [
     '. .env; bash <<EOF\nx=$DSN\nset\nEOF',
     ". .env; cat > f 2>&1 <<EOF >&2\n$DSN\nEOF", ". .env; echo $DSN | ssh h 'cat > /dev/stderr'",
     "DSN=x; . .env; python3 - <<EOF\nprint('$DSN')\nEOF",
+    ". .env; echo $PW | sudo -S -uroot cat", ". .env; cd /; cd dev; echo $DSN > stderr",
+    ". .env; F=$(echo /dev/stderr); echo $DSN > $F", ". .env; echo $DSN > ${F:-/dev/stderr}",
+    ". .env; echo $DSN | ssh h 'cd /dev && cat > stderr'",
     # --env-file into an inline program
     "docker run --env-file .env alpine cat /proc/self/environ", "docker run --env-file .env alpine sh -c 'echo $K'",
     "docker run --env-file .env alpine /usr/bin/env", "docker run --env-file .env node:20 node -e 'x(1)'",
@@ -152,6 +155,7 @@ ALLOW = [
     ". .env; echo $PW | sudo -S -p '' apt-get update", ". .env; echo $K | ssh h 'cat > key.txt'",
     ". .env; for h in a b; do printf %s $T | ssh $h 'docker login -u me --password-stdin | tail -1'; done",
     ". .env; { printf '%s\\n' \"$PW\"; cat <<'E'\nmake\nE\n} | ssh host 'sudo -S bash -s'", ". .env; sudo -S make <<< $PW",
+    ". .env; echo $PW | sudo -S -uroot make", ". .env; echo $PW > pass.txt 2>/dev/null",
     # names and presence
     "grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env", "cut -d= -f1 .env", "grep -q '^API_KEY=' .env",
     "grep -c '^API_KEY=' .env && echo set",
