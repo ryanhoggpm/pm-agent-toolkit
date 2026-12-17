@@ -81,6 +81,8 @@ Building this in public, out of a private workspace, taught me more than the ski
 
 The workspace conventions here (context-first skills, slash-command workflows) were shaped by running [Aakash Gupta's PM OS](https://www.news.aakashg.com/p/pm-os) daily since March 2026. None of his paid content is included in this repo; everything here is my own work, built for the technical-PM problems his system doesn't cover. If you want the generic PM lifecycle covered well, buy his.
 
+`pm-build` runs on GitHub's [spec-kit](https://github.com/github/spec-kit). Its feasibility check and as-built record follow the model in Itential's [spec-driven development guides](https://www.itential.com/resource/guide/spec-driven-development/).
+
 ## License
 
 MIT. Use it, fork it, ship it.

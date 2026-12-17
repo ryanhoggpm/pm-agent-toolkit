@@ -41,3 +41,5 @@ python3 -m unittest
 The export has 48 rows, and port 30 reads `unknown`. The 55 tests take about 25 seconds. Stop the mock with `kill %1`.
 
 The run used Claude Sonnet 5.5 for the build and cost about $3.60 in tokens.
+
+**Known limit:** labels are exported exactly as the unit reports them, so one that starts with `=`, `+`, `-` or `@` runs as a formula if you open the CSV in a spreadsheet. The spec accepts this for v1 and lists `--spreadsheet-safe` as a follow-up. Treat the tool as a worked example, not something to deploy.
