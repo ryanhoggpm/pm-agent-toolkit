@@ -27,7 +27,7 @@ I built these skills for my own job running a network infrastructure product lin
 | `hiring-manager` | Full-cycle hiring: JDs, screens, interview kits, decisions |
 | `html-render` | Renders finished content as self-contained branded HTML |
 | `panel-builder` | Composable expert panels: charter a team once, run it forever |
-| `pm-build` | Gated build orchestrator: why, spec, team, build, converge, with a decision at each gate and a release path for code |
+| `pm-build` | Spec-driven builds on GitHub's spec-kit, for code and for everything else: why, spec, feasibility, team, build, converge, as-built, with your decision at each gate ([full example run](examples/pm-build/)) |
 | `rag-agent-builder` | Knowledge agents that can actually read their corpus: split, scan, verify reach, eval |
 | `repo-release` | Versioning hygiene for your git repos: audit stale tags, apply a release kit, cut releases |
 | `sales-analyst` | Multi-year sales data analysis with portfolio recommendations |
@@ -80,6 +80,8 @@ Building this in public, out of a private workspace, taught me more than the ski
 ## Credits
 
 The workspace conventions here (context-first skills, slash-command workflows) were shaped by running [Aakash Gupta's PM OS](https://www.news.aakashg.com/p/pm-os) daily since March 2026. None of his paid content is included in this repo; everything here is my own work, built for the technical-PM problems his system doesn't cover. If you want the generic PM lifecycle covered well, buy his.
+
+`pm-build` runs on GitHub's [spec-kit](https://github.com/github/spec-kit). Its feasibility check and as-built record follow the model in Itential's [spec-driven development guides](https://www.itential.com/resource/guide/spec-driven-development/).
 
 ## License
 

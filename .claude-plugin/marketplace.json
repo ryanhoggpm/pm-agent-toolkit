@@ -105,7 +105,7 @@
     {
       "name": "pm-build",
       "source": "./plugins/pm-build",
-      "description": "Gated orchestrator that takes a new build from why to a converged deliverable: PRD or brief, spec-kit spec, plan and team, build, and converge, with an approval gate after each phase and resumable state in BUILD.md.",
+      "description": "Gated orchestrator that takes a new build from why to a converged deliverable: PRD or brief, spec-kit spec, feasibility, plan and team, build, converge, and an as-built record, with an approval gate at each decision and resumable state in BUILD.md.",
       "category": "delivery"
     },
     {

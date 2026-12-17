@@ -11,7 +11,7 @@ The most expensive failure in a mature workspace is regenerating existing work.
 
 ## Build lifecycle
 
-1. `/pm-build <idea or PRD>`: problem, spec, plan, build, and converge, with your decision at each gate
+1. `/pm-build <idea or PRD>`: problem, spec, feasibility, plan, build, converge, and as-built, with your decision at each gate. A bug takes its shorter repair path
 2. For a new GitHub repo, the plan includes `/repo-release init`, so it has a changelog and a release PR from the start
 3. `/delivery-review`: each week, what shipped against what was committed
 4. `/tech-writer`: customer-facing docs and release notes
