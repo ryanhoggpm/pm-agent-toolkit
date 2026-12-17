@@ -35,6 +35,7 @@ check itself fails, a call that names a secrets file is denied.
 import fnmatch
 import json
 import os
+import posixpath
 import re
 import shlex
 import sys
@@ -95,8 +96,16 @@ STDIN_PREFIX = re.compile(r"^(?:(?:timeout(?:\s+-\S+)*\s+[\d.]+[smhd]?|nice|stdb
 SHELL = re.compile(r"(?:ba|z|da|k)?sh")
 # Print their stdin whatever the arguments, and only when they get no file.
 STDIN_PRINTERS = re.compile(r"tee|tr|sed|g?awk|jq|[ef]?grep|base64|xxd|od|hexdump|cut|rev|xargs|echo|printf")
-FILE_PRINTERS = re.compile(r"cat|tac|nl|head|tail|less|more|sort|uniq|fold|strings")
-READS_FILE = re.compile(rf"^(?:sudo\s+)?(?:{STDIN_PRINTERS.pattern}|{FILE_PRINTERS.pattern})\s")
+FILE_PRINTERS = re.compile(r"cat|tac|nl|head|tail|less|more|sort|uniq|fold|strings|paste|column|diff|comm|join|bat")
+READS_FILE = re.compile(rf"^(?:sudo\s+(?:-\S+\s+)*)?(?:(?:{STDIN_PRINTERS.pattern}|{FILE_PRINTERS.pattern})\s|done\b|<)")
+# General-purpose interpreters: a value in their heredoc can be printed in too many ways to spot.
+INTERPRETER = re.compile(r"(?:ba|z|da|k)?sh|python[\d.]*|node|bun|deno|ruby|perl|php|lua")
+# A short option that takes the next word. In -uroot the value is already attached.
+SUDO_VALUE = re.compile(r"-[ABbEeHiKklNnPSsVv]*[CDghpRrTtUu]|--(?:user|group|prompt|host|chdir|chroot|role|type|close-from|command-timeout)")
+TO_FILE = re.compile(r"(?<!<)(?:&|\b\d)?>{1,2}\|?\s*[^\s<>&|;()]+")
+LITERAL_PATH = re.compile(r"^(?:export\s+)?(\w+)=([\"']?)[~.]?/[\w./~ -]*\2$")
+# Any device but /dev/null. Next to a loaded value, a write may really go to the terminal.
+DEVICE = re.compile(r"/dev\b(?!/null\b)|/proc\b|\b(?:cd|pushd)\s+(?:dev|proc)\b")
 PRINT_WORD = re.compile(r"\b(?:print|printf|echo|puts|say|write|console\.\w+|cat)\b")
 TEXT = r"(?:\"(?:\\.|[^\"\\])*\"|'[^']*'|\\.|[^\s\"'\\])*"
 ASSIGN = re.compile(rf"^(?:[({{]\s*|do\s+)*(?:(?:export|local|readonly)\s+)?(\w+)=({TEXT}|.*)$", re.S)
@@ -378,11 +387,16 @@ def writes_to(raw):
     if re.search(r"(?<!2)>&\s*\d", bare):
         return []
     paths = re.findall(r"(?:(?<![<>&\d])|(?<=&)|(?<=\b1))>{1,2}\|?\s*([^\s<>&|;()]+)", bare)
-    return [] if any(re.match(r"/(?:dev/(?!null$)|proc/)", p) for p in paths) else paths
+    # Normalize first: //dev/stderr and /tmp/../dev/stderr are still the terminal.
+    real = ["/" + posixpath.normpath(p).lstrip("/") if p.startswith("/") else p for p in paths]
+    if any(re.match(r"/(?:dev(?!/null$)|proc)(?:/|$)", r) or ("../" in r and re.search(r"/(?:dev|proc)/", r)) for r in real):
+        return []
+    return paths
 
 
 def repeats_stdin(words):
     """True when a command would print what it reads from stdin, or run it."""
+    words = TO_FILE.sub(" ", " ".join(words)).split()
     while words and (re.fullmatch(r"\w+=.*", words[0]) or words[0] in ("command", "exec", "nohup")):
         words = words[1:]
     if not words:
@@ -406,10 +420,13 @@ def takes_stdin_quietly(raw):
     except ValueError:
         return False
     if words[:1] == ["sudo"]:
-        options = re.match(r"(?:-\S+\s+)*", " ".join(words[1:]) + " ").group(0).split()
-        if not any(re.fullmatch(r"-[a-zA-Z]*S[a-zA-Z]*|--stdin", o) for o in options):
+        i, reads = 1, False
+        while i < len(words) and words[i].startswith("-"):
+            reads = reads or bool(re.fullmatch(r"-[ABbEeHiKklNnPsVv]*S[a-zA-Z]*|--stdin", words[i]))
+            i += 2 if SUDO_VALUE.fullmatch(words[i]) else 1
+        if not reads:
             return False
-        rest = words[1 + len(options):]
+        rest = words[i:]
         return not rest or bool(SHELL.fullmatch(rest[0].rsplit("/", 1)[-1])) or not repeats_stdin(rest)
     if words[:1] != ["ssh"]:
         return False
@@ -435,43 +452,55 @@ def takes_stdin_quietly(raw):
 
 
 def output_is_kept(segments, n):
-    """True when what segment n prints goes to a file or a quiet reader, not the conversation."""
+    """The files segment n prints to, [] for a quiet reader, None when it reaches the conversation."""
     raw, _, _, sep = segments[n]
     if sep == "|":
-        return takes_stdin_quietly(segments[n + 1][0])
+        return [] if takes_stdin_quietly(segments[n + 1][0]) else None
     if writes_to(raw):
-        return True
+        return writes_to(raw)
     level = 0  # inside { ...; } the closing brace decides
     for j in range(n + 1, len(segments)):
         text = segments[j][0]
         if text.startswith("}"):
             if level == 0:
-                return bool(writes_to(text)) or (segments[j][3] == "|" and takes_stdin_quietly(segments[j + 1][0]))
+                if segments[j][3] == "|":
+                    return [] if takes_stdin_quietly(segments[j + 1][0]) else None
+                return writes_to(text) or None
             level -= 1
         elif re.match(r"(?:(?:then|do|else)\s+)?\{\s", text):
             level += 1
-    return False
+    return None
 
 
-def heredoc_prints(command):
-    """A heredoc or here-string that prints a loaded value, else None."""
-    for m in re.finditer(r"([^\n;&|]*)<<-?\s*(\w+)([^\n]*)\n(.*?\n)??[ \t]*\2(?=\s|\)|$)", command, re.S):
+def shows_file(text, written):
+    """True when a command prints one of the files just written, under any path or glob for it."""
+    if not written or not READS_FILE.match(STDIN_PREFIX.sub("", text)):
+        return False
+    text = TO_FILE.sub(" ", text)  # where it writes isn't something it reads
+    names = {p.rsplit("/", 1)[-1] for p in written}
+    return any(fnmatch.fnmatch(n, w.rsplit("/", 1)[-1]) for w in re.split(r"[\s<>]+", text) if w for n in names)
+
+
+def heredoc_prints(command, own, written):
+    """A heredoc or here-string that prints a loaded value, else None. Adds the files one is saved to."""
+    for m in re.finditer(r"((?:[^\n;&|]|>&|&>)*)<<-?\s*(\w+)([^\n]*)\n(.*?\n)??[ \t]*\2(?=\s|\)|$)", command, re.S):
         body = m.group(4) or ""
-        if not expands_loaded(body, ()):
+        if not expands_loaded(body, own):
             continue
         reader = re.split(r"\$\(|\)|`", m.group(1))[-1]
         rest, _, piped = m.group(3).partition("|")
+        written.update(writes_to(reader + rest))
         if writes_to(reader + rest) or takes_stdin_quietly(reader) or (piped and takes_stdin_quietly(piped)):
             continue
         try:
             words = shlex.split(STDIN_PREFIX.sub("", LEAD.sub("", reader.strip())))
         except ValueError:
             return m.group(0)
-        # A program reads the text as code or data, so look for a line that prints the value.
-        if repeats_stdin(words) or words[0] == "read" \
-                or any(PRINT_WORD.search(line) and expands_loaded(line, ()) for line in body.splitlines()):
+        # Other programs, such as psql, read it as data unless a line prints it.
+        if repeats_stdin(words) or words[0] == "read" or any(INTERPRETER.fullmatch(w.rsplit("/", 1)[-1]) for w in words) \
+                or any(PRINT_WORD.search(line) and expands_loaded(line, own) for line in body.splitlines()):
             return m.group(0)
-    for m in re.finditer(r"([^\n;&|]*)<<<([^;&|\n]*)", command):
+    for m in re.finditer(r"((?:[^\n;&|]|>&|&>)*)<<<([^;&|\n]*)", command):
         if expands_loaded(drop_single_quoted(m.group(2)), ()) and not takes_stdin_quietly(m.group(1)) \
                 and not (writes_to(m.group(0).replace("<<<", " ")) and not re.search(r"\bread\b", m.group(1))):
             return m.group(0)
@@ -487,22 +516,29 @@ def prints_after_load(command, segments):
     m = PROC_ENVIRON.search(flat) or PRINTS_ENVIRON.search(flat)
     if m:
         return m.group(0)
-    here = heredoc_prints(command)
-    if here:
-        return here
+    # Variables set before the first heredoc, and folder paths set before the load.
+    before = {m.group(1) for s in segments[:first] if (m := LITERAL_PATH.match(s[0]))}
+    for n, (raw, _, _, _) in enumerate(segments[first + 1:], first + 1):
+        if "<<" in raw:
+            break
+        track_variables(segments, n, before)
     written = set()  # files that now hold a loaded value
+    here = heredoc_prints(command, before, written)
+    if here or (written and DEVICE.search(flat)):
+        return here or "a loaded value written to a device"
     own = set()  # variables set since the load, from something other than a loaded value
     echoing = set()  # depths where an echo is still collecting its arguments
     for n, (raw, text, depth, sep) in enumerate(segments[first + 1:], first + 1):
-        if DUMP.match(text) or (READS_FILE.match(text) and written & set(text.split())):
+        if DUMP.match(text) or shows_file(text, written):
             return raw
         echo = bool(ECHO.match(text)) or depth in echoing
         # Inside $( ) an echo is captured, so it prints only if an outer echo does.
         if echo and (depth == 0 or any(d < depth for d in echoing)) \
                 and expands_loaded(drop_single_quoted(raw), own):
-            if not output_is_kept(segments, n):
+            files = output_is_kept(segments, n)
+            if files is None or DEVICE.search(flat):
                 return raw
-            written.update(writes_to(raw))
+            written.update(files)
         (echoing.add if echo and sep in ("$(", "`") else echoing.discard)(depth)
         track_variables(segments, n, own)
     return None

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.4.2 (2026-12-16)
+
+### Security
+
+- `secrets-guard`: closes gaps that 0.4.1 opened while allowing safe uses of a loaded value. It now blocks reading the value back from the file it was just written to, redirects that reach the terminal by another path (`//dev/stderr`), printers behind `sudo -S -u USER`, and loaded values placed in a Python or shell heredoc.
+
 ## 0.4.1 (2026-12-16)
 
 ### Fixed

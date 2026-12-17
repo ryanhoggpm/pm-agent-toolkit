@@ -51,6 +51,7 @@ It needs `python3` on the path, and nothing else. On native Windows, run Claude 
 It catches accidents. It isn't a security boundary, and someone trying to get around it will. It won't notice:
 
 - a script that opens the file itself, such as `python3 app.py` printing its own config
+- a script on the far end of `ssh` or `sudo -S` that prints what it receives
 - a program that shows a value it was given, such as `curl -v` printing the headers it sends
 - a copy made earlier under a name it doesn't know
 - a search over a whole folder that happens to include the file, such as `grep -r KEY .`
