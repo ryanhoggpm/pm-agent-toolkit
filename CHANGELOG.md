@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.1 (2026-12-16)
+
+### Fixed
+
+- `secrets-guard` no longer blocks three safe ways to use a value after loading a secrets file: passing shell variables to a program through a heredoc, writing a value to a file, and piping it to `sudo -S` or a command run over `ssh`.
+- `secrets-guard` now blocks a heredoc sent to the terminal with `>&2`, which it used to take for a file.
+
 ## 0.4.0 (2026-12-16)
 
 ### Added

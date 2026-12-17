@@ -12,6 +12,7 @@ It blocks tool calls, so it's a separate plugin that you choose to install. The 
 | `cat $(echo .env)`, `ls .env \| xargs cat` | `ls -la .env`, `find . -name '.env*'`, `git check-ignore .env` |
 | `cp .env notes.txt` | `cp .env .env.bak`, `cp .env.example .env` |
 | `. .env; env`, `. .env; echo $DATABASE_URL`, `node --env-file=.env -p process.env` | `grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env` (names only) |
+| `. .env; echo $PASS \| cat` | `. .env; echo $PASS \| ssh host 'sudo -S make'`, `. .env; echo $PASS > pass.txt` |
 | `cat .e*`, `cat .e"n"v`, `cat $'\x2eenv'` | `echo .env >> .gitignore`, a commit message that mentions `.env` |
 
 Templates such as `.env.example` and `.env.sample` are never blocked. When it denies a call, Claude gets the reason and a safe way to do the same job.
